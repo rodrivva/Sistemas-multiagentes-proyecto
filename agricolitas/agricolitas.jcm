@@ -21,7 +21,7 @@ mas agricolitas {
     agent ag_cultivo: gestor_de_cultivos.asl{ //Chema
       focus: w.c1 //Luego q cada uno con su agente lo vaya cambiando según los artefactos q lo toquen
     }
-
+ 
     
     agent ag_ambiente: supervisor_ambiental.asl{ //David
       focus: w.c1 //Luego q cada uno con su agente lo vaya cambiando según los artefactos q lo toquen
