@@ -14,20 +14,25 @@
 <structural-specification>
 
 <role-definitions>
-    <role id="role1" />
-    <role id="role2" />
+    <role id="ges_cultivos" />
+    <role id="ges_recursos" />
+    <role id="coord_ambiental" />
+    <role id="superv_ambiental" />
 </role-definitions>
 
 <group-specification id="group1">
     <roles>
-        <role id="role1" min="1" max="1"/>
-        <role id="role2" min="1" max="1"/>
+        <role id="ges_cultivos" min="1" max="1"/>
+        <role id="ges_recursos" min="1" max="1"/>
+        <role id="coord_ambiental" min="1" max="1"/>
+        <role id="superv_ambiental" min="1" max="1"/>
     </roles>
-
+    <!--
     <links>
        <link from="role1" to="role2" type="authority"     scope="intra-group" bi-dir="false"/>
        <link from="role2" to="role1" type="communication" scope="intra-group" bi-dir="false"/>
     </links>
+    -->
     <formation-constraints>
        <compatibility from="role1" to="role2" />
     </formation-constraints>
@@ -35,20 +40,20 @@
 </structural-specification>
 
 <functional-specification>
-    <scheme id="scheme1">
-        <goal id="goal1">
+    <scheme id="gestion_explotacion">
+        <goal id="escogerParcela">
             <plan operator="sequence">
-                <goal id="goal2"    ttf="20 minutes" ds="description goal2"/>
-                <goal id="goal3"/>
+                <goal id="irParcela"    ttf="20 minutes" ds="description goal2"/>
+                <goal id="explorarParcela"/>
                 <goal id="goal4"/>
             </plan>
         </goal>
 
-        <mission id="mission1" min="1" max="1">
-            <goal id="goal2"/>
+        <mission id="misionParcela" min="1" max="1">
+            <goal id="escogerParcela"/>
             <goal id="goal4"/>
         </mission>
-        <mission id="mission2" min="1" max="1">
+        <mission id="missionAsignar" min="1" max="1">
             <goal id="goal3"/>
         </mission>
     </scheme>
