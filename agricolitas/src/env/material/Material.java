@@ -1,4 +1,4 @@
-package devices;
+package material;
 
 import cartago.Artifact;
 import cartago.OPERATION;

@@ -1,7 +1,7 @@
-package devices;
+package maquinaria;
 
 public class Tractor extends Maquinaria {
-  public void init(double cv, int numMaquinas, double kmMantenimiento) {
+  public void init(double cv, int numMaquinas, float kmMantenimiento) {
     iniciar("tractor", cv, numMaquinas, kmMantenimiento);
   }
 }

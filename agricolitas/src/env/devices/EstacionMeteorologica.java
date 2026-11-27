@@ -49,9 +49,6 @@ public class EstacionMeteorologica extends Artifact {
     }
   }
 
-  double t = 20 + rnd.nextGaussian() * 10;
-  t = Math.max(-15, Math.min(45, t));
-
     // Cada sensor genera un numero aleatorio dentro de su rango
   private void medir() {
     int t = -10 + rnd.nextInt(51);          // -10 a 40 ºC
