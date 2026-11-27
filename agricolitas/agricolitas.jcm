@@ -47,6 +47,16 @@ mas agricolitas {
       }
     }
 
+    workspace w {
+      artifact estacion: devices.EstacionMeteorologica()
+      artifact riego1: devices.SistemaRiego("aspersion", 30.0, "06:00-08:00")
+      artifact parcela1: devices.Parcela("p1", 5000.0, "riego1")
+      artifact tractor1: devices.Tractor(150.0, 2, 5000.0)
+      artifact remolque1: devices.Remolque(0.0, 2, 3000.0)
+      artifact abonadora1: devices.Abonadora(0.0, 1, 3000.0)
+      artifact azada1: devices.Azada(10, false)
+    }
+
     
 
 }
