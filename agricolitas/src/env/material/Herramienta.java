@@ -1,4 +1,4 @@
-package devices;
+package material;
 
 public class Herramienta extends Material {
   public void init(int cantidad, boolean peligroso) {

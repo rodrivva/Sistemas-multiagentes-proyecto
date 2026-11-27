@@ -1,4 +1,4 @@
-package devices;
+package maquinaria;
 
 import cartago.Artifact;
 import cartago.OPERATION;
