@@ -20,7 +20,6 @@ mas agricolitas {
 
     agent ag_cultivo: gestor_de_cultivos.asl { // Chema
       focus: monitor::w.monitor_cultivos
-      focus: meteo::w.estacion
       focus: parcela1::w.parcela1
     }
 

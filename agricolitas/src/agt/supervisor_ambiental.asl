@@ -36,40 +36,47 @@ puede_resolver(problema_riego, _)       :- true.
 +!iniciar_meteorologia
     <- est::activar(2000);
        ?est::status(S);
-       ?est::temperatura(T);
-       ?est::presion(P);
-       ?est::viento(V);
-       ?est::lluvia(Ll);
-       ?est::humedad(H);
+       ?est::medicion(T,P,V,Ll,H);
        const::updateWeatherData(S,T,P,V,Ll,H).
 
 +!registrar_meteorologia
-    <- .df_register("meteorologia-temperatura");
-       .df_register("meteorologia-presion");
-       .df_register("meteorologia-viento");
-       .df_register("meteorologia-lluvia");
-       .df_register("meteorologia-humedad");
+    <- .df_register("meteorologia");
        .print("[SupervisorAmbiental] registrado en actividades de meteorología").
 
+
+// El gestor solicita la suscripción
++!kqml_received(Suscriptor, subscribe, meteorologia, _MsgId)
+    <- +suscriptor_meteorologia(Suscriptor);
+       ?est::status(S);
+       .send(Suscriptor, inform, estado_meteorologia(S));
+       .print("[SupervisorAmbiental] Suscriptor añadido: ", Suscriptor).
+
+// Cada medición nueva actualiza la interfaz y se envía al gestor
++est::medicion(T, P, V, Ll, H)
+    <- ?est::status(S);
+       const::updateWeatherData(S, T, P, V, Ll, H);
+       for (suscriptor_meteorologia(Destinatario)) {
+           .send(Destinatario, inform, estado_meteorologia(S));
+           .send(Destinatario, inform,
+                 medicion_meteorologica(T, P, V, Ll, H))
+       }.
+
+// Propaga cambios de estado sin intentar leer una medición inexistente
++est::status(S)
+    <- for (suscriptor_meteorologia(Destinatario)) {
+           .send(Destinatario, inform, estado_meteorologia(S))
+       }.
 
 // ============================================================================
 // Control del tiempo atmosferico y el como lo muestra
 // ============================================================================
 
 +est::status(S)
-    <- ?est::temperatura(T);
-    ?est::presion(P);
-    ?est::viento(V);
-    ?est::lluvia(Ll);
-    ?est::humedad(H);
+    <- ?est::medicion(T,P,V,Ll,H);
     const::updateWeatherData(S,T,P,V,Ll,H).
 
-+est::temperatura(T)
++est::medicion(T,P,V,Ll,H)
     <- ?est::status(S);
-    ?est::presion(P);
-    ?est::viento(V);
-    ?est::lluvia(Ll);
-    ?est::humedad(H);
     const::updateWeatherData(S,T,P,V,Ll,H).
 
 // ============================================================================

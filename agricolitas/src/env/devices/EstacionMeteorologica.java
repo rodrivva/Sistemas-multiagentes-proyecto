@@ -17,7 +17,8 @@ public class EstacionMeteorologica extends Artifact {
     defineObsProperty("presion", 1013.0);      
     defineObsProperty("viento", 10.0);         
     defineObsProperty("lluvia", 0.0);          
-    defineObsProperty("humedad", 50.0);        
+    defineObsProperty("humedad", 50.0);
+    defineObsProperty("medicion", 20, 1013.0, 10.0, 0.0, 50);        
   }
 
   @OPERATION
@@ -63,13 +64,7 @@ public class EstacionMeteorologica extends Artifact {
     getObsProperty("viento").updateValue(v);
     getObsProperty("lluvia").updateValue(ll);
     getObsProperty("humedad").updateValue(h);
-    if (hasObsProperty("medicion")) {
-      getObsProperty("medicion").updateValues(t, p, v, ll, h);
-    } else {
-      defineObsProperty("medicion", t, p, v, ll, h);
-    }
-
-    //log("Medicion: " + t + "ºC, " + p + "hPa, " + v + "km/h, " + ll + "mm, " + h + "%");
+    getObsProperty("medicion").updateValues(t, p, v, ll, h);
 
   }
 
