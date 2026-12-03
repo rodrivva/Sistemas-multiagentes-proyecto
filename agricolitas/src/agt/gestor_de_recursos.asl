@@ -51,6 +51,7 @@ puede_resolver(problema_riego, _)    :- true.
        .wait(400);
        !finalizar_incidencia(Id, problema_riego, Solicitante, equipo_riego_revisado).
 
+{ include("inc/cosecha_participante.asl") }
 { include("inc/fipa_recruiting_participant.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }

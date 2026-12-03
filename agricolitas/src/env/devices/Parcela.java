@@ -51,6 +51,15 @@ public class Parcela extends Artifact {
   }
 
   @OPERATION
+  public void cosechar(String cultivoEsperado) {
+    if (!getObsProperty("cultivo").stringValue().equals(cultivoEsperado)) {
+      failed("El cultivo de la parcela ha cambiado");
+      return;
+    }
+    cosechar();
+  }
+
+  @OPERATION
   public void cosechar() {
     if (!getObsProperty("cosechable").booleanValue()) { failed("El cultivo no es cosechable"); return; }
     getObsProperty("cultivo").updateValue("ninguno");

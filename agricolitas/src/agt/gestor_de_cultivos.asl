@@ -35,6 +35,7 @@
 +incidencia_fallida(Id, Motivo)
     <- .print("[GestorCultivos] No se pudo resolver la incidencia ", Id, ". Motivo: ", Motivo).
 
+{ include("inc/cosecha_iniciador.asl") }
 { include("inc/fipa_recruiting_initiator.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
