@@ -20,12 +20,12 @@ mas agricolitas {
 
     agent ag_cultivo: gestor_de_cultivos.asl { // Chema
       focus: monitor::w.monitor_cultivos
-      focus: meteo::w.estacion
       focus: parcela1::w.parcela1
     }
 
     agent ag_ambiente: supervisor_ambiental.asl { // David
-      focus: w.c1
+      focus: est:: w.estacion
+      focus: const:: w.const_amb
     }
 
     agent ag_recursos: gestor_de_recursos.asl { // Guillermo
@@ -43,6 +43,7 @@ mas agricolitas {
       artifact monitor_cultivos: gui.MonitorCultivos()
       artifact c1: example.Counter(3)
       artifact registro_incidencias: gui.RegistroIncidencias("Coordinador de Incidencias")
+      artifact const_amb: gui.ConstantesAmbientales()
       artifact estacion: devices.EstacionMeteorologica()
       artifact riego1: devices.SistemaRiego("p1", "aspersion", 30.0, "06:00-08:00")
       artifact parcela1: devices.Parcela("p1", 5000.0)

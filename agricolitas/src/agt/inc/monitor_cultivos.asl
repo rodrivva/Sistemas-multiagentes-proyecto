@@ -19,8 +19,19 @@
        }.
 +!refrescar_parcela(_).
 
-+meteo::medicion(_, _, _, _, _) <- !evaluar_parcelas.
-+meteo::status(_) <- !evaluar_parcelas.
++!kqml_received(Proveedor, inform, estado_meteorologia(S), _MsgId)
+    <- -status(_);
+       +status(S);
+       .print("[GestorCultivos] Estado meteorológico recibido de ", Proveedor, ": ", S).
+
++!kqml_received(Proveedor, inform, medicion_meteorologica(T, P, V, Ll, H), _MsgId)
+    <- -medicion(_, _, _, _, _);
+       +medicion(T, P, V, Ll, H);
+       .print("[GestorCultivos] Medición recibida de ", Proveedor, ": ",
+              T, ", ", P, ", ", V, ", ", Ll, ", ", H).
+
++medicion(_, _, _, _, _) <- !evaluar_parcelas.
++status(_) <- !evaluar_parcelas.
 +P::regado(_) <- !evaluar_cultivo(P).
 +perfil_cultivo(_, _, _, _) <- !evaluar_parcelas.
 
@@ -31,7 +42,7 @@
 +!evaluar_cultivo(P)
     : P::estado_cultivo("En crecimiento") & P::cultivo(C) & P::regado(R)
       & perfil_cultivo(C, Duracion, Rendimiento, Unidad)
-    <- if (meteo::status("activa") & meteo::medicion(T, Pres, V, L, H)
+    <- if (status("activa") & medicion(T, Pres, V, L, H)
            & condiciones_idoneas(C, T, Pres, V, L, H, R)) {
            P::aplicarCondiciones(C, Duracion, Rendimiento, Unidad, true)
        } else {

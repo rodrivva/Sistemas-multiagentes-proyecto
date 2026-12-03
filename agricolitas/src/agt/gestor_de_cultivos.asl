@@ -17,11 +17,11 @@
        lookupArtifact("parcela1", Parcela);
        lookupArtifact("riego1", Riego);
        linkArtifacts(Parcela, "riego-port", Riego);
-       meteo::activar(1000);
        // Espera breve para que los agentes resolutores se registren en el DF
        .wait(1000);
        // --- Bloque de prueba del protocolo FIPA Recruiting ---
        // (Chema puede sustituir estas llamadas por los disparadores reales al arar/sembrar/regar)
+       !suscribir_meteorologia;
        !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
        .wait(1000);
        !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
@@ -31,6 +31,23 @@
 // ============================================================================
 // Reacciones a los resultados del protocolo FIPA Recruiting
 // ============================================================================
+
++!suscribir_meteorologia
+    <- .df_subscribe("meteorologia");
+       .send(ag_ambiente, subscribe, meteorologia);
+       .print("[GestorCultivos] se ha suscrito en el canal de meteorologia").
+
+
++!kqml_received(Proveedor, inform, estado_meteorologia(S), _MsgId)
+    <- -status(_);
+       +status(S);
+       .print("[GestorCultivos] Estado recibido de ", Proveedor, ": ", S).
+
++!kqml_received(Proveedor, inform,
+                medicion_meteorologica(T, P, V, Ll, H), _MsgId)
+    <- -medicion(_, _, _, _, _);
+       +medicion(T, P, V, Ll, H);
+       .print("[GestorCultivos] Medición recibida de ", Proveedor).
 
 +incidencia_asignada(Id, AgenteReclutado)
     <- .print("[GestorCultivos] Incidencia ", Id, " asignada a ", AgenteReclutado, ".").
