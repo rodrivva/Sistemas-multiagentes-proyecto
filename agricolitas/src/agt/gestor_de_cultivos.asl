@@ -1,4 +1,6 @@
-// Agent bob in project agricolitas
+// Agente Gestor de Cultivos (Chema)
+// Integrado como Initiator del protocolo FIPA Recruiting para notificar incidencias
+// al agente coordinador_de_incidencias (ag_incidencias).
 
 /* Initial beliefs and rules */
 
@@ -9,12 +11,31 @@
 /* Plans */
 
 +!start : true
-    <- .print("hello world.");
-       .date(Y,M,D); .time(H,Min,Sec,MilSec); // get current date & time
-       +started(Y,M,D,H,Min,Sec).             // add a new belief
+    <- .print("[GestorCultivos] Agente gestor_de_cultivos iniciado.");
+       // Espera breve para que los agentes resolutores se registren en el DF
+       .wait(1000);
+       // --- Bloque de prueba del protocolo FIPA Recruiting ---
+       // (Chema puede sustituir estas llamadas por los disparadores reales al arar/sembrar/regar)
+       !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
+       .wait(1000);
+       !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
+       .wait(1000);
+       !notificar_incidencia(inc_3, incidencia_desconocida, detalles(parcela1, sin_proveedor)).
 
+// ============================================================================
+// Reacciones a los resultados del protocolo FIPA Recruiting
+// ============================================================================
+
++incidencia_asignada(Id, AgenteReclutado)
+    <- .print("[GestorCultivos] Incidencia ", Id, " asignada a ", AgenteReclutado, ".").
+
++incidencia_resuelta(Id, Tipo, Resultado, Resolutor)
+    <- .print("[GestorCultivos] Incidencia ", Id, " (", Tipo, ") resuelta por ", Resolutor, " -> ", Resultado).
+
++incidencia_fallida(Id, Motivo)
+    <- .print("[GestorCultivos] No se pudo resolver la incidencia ", Id, ". Motivo: ", Motivo).
+
+{ include("inc/fipa_recruiting_initiator.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
-
-// uncomment the include below to have an agent compliant with its organisation
-//{ include("$moise/asl/org-obedient.asl") }
+{ include("$moise/asl/org-obedient.asl") }

@@ -1,6 +1,17 @@
-// Agent bob in project agricolitas
+// Agente Coordinador de Incidencias (Rodrigo)
+// Implementa el rol Recruiter del FIPA Recruiting Interaction Protocol (FIPA SC00031G)
+// integrado con el Directory Facilitator (DF) y el artefacto GUI RegistroIncidencias.
 
 /* Initial beliefs and rules */
+
+// Excluye al propio solicitante y al coordinador de la lista de candidatos del DF
+filtrar_candidatos([], _, _, []).
+filtrar_candidatos([H|T], Solicitante, Yo, R) :-
+    H == Solicitante & filtrar_candidatos(T, Solicitante, Yo, R).
+filtrar_candidatos([H|T], Solicitante, Yo, R) :-
+    H == Yo & filtrar_candidatos(T, Solicitante, Yo, R).
+filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
+    H \== Solicitante & H \== Yo & filtrar_candidatos(T, Solicitante, Yo, R).
 
 /* Initial goals */
 
@@ -9,12 +20,138 @@
 /* Plans */
 
 +!start : true
-    <- .print("hello world.");
-       .date(Y,M,D); .time(H,Min,Sec,MilSec); // get current date & time
-       +started(Y,M,D,H,Min,Sec).             // add a new belief
+    <- .df_register("coordinador_incidencias");
+       .print("[Coordinador] Agente coordinador_de_incidencias iniciado y registrado en DF.");
+       reg::logEvento("Coordinador de incidencias iniciado (FIPA Recruiting listo).").
+
+// ============================================================================
+// FASE 1: Recepcion de solicitud PROXY (FIPA Recruiting)
+// ============================================================================
+
+@recibir_proxy_valido[atomic]
++!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
+    : not incidencia(Id, _, _, _, _, _, _)
+    <- .print("[Coordinador] PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
+       +incidencia(Id, Solicitante, Tipo, Detalles, buscando, ninguno, []);
+       .term2string(Detalles, DetallesStr);
+       reg::registrarIncidencia(Id, Solicitante, Tipo, DetallesStr);
+       .send(Sender, agree, proxy_aceptado(Id));
+       !!reclutar(Id, Solicitante, Tipo, Detalles).
+
+@recibir_proxy_duplicado[atomic]
++!kqml_received(Sender, proxy, proxy(incidencia(_Tipo), resolver(Id, _T, _Detalles, _Solicitante), _Cond), _MsgId)
+    : incidencia(Id, _, _, _, _, _, _)
+    <- .print("[Coordinador] PROXY rechazado: incidencia duplicada ", Id);
+       .concat("PROXY rechazado (duplicada): ", Id, Msg);
+       reg::logEvento(Msg);
+       .send(Sender, refuse, motivo(Id, incidencia_duplicada)).
+
+@recibir_proxy_invalido[atomic]
++!kqml_received(Sender, proxy, Contenido, _MsgId)
+    <- .print("[Coordinador] PROXY rechazado por formato invalido de ", Sender, ": ", Contenido);
+       .term2string(Contenido, ContStr);
+       .concat("PROXY rechazado (formato invalido) de ", Sender, ": ", ContStr, Msg);
+       reg::logEvento(Msg);
+       .send(Sender, refuse, motivo(desconocido, formato_proxy_invalido)).
+
+// ============================================================================
+// FASE 2: Descubrimiento de agentes capaces en el DF y seleccion de candidato
+// ============================================================================
+
++!reclutar(Id, Solicitante, Tipo, Detalles)
+    <- .concat("incidencia(", Tipo, ")", Servicio);
+       .df_search(Servicio, TodosCandidatos);
+       .my_name(Yo);
+       ?filtrar_candidatos(TodosCandidatos, Solicitante, Yo, Candidatos);
+       .print("[Coordinador] Busqueda DF para '", Servicio, "' -> candidatos=", Candidatos);
+       .term2string(Candidatos, CandStr);
+       .concat("DF search '", Servicio, "' para [", Id, "] -> ", CandStr, Msg);
+       reg::logEvento(Msg);
+       !asignar_o_fallar(Id, Solicitante, Tipo, Detalles, Candidatos).
+
+// Sin agentes capaces -> failure-no-match
+@sin_candidatos[atomic]
++!asignar_o_fallar(Id, Solicitante, Tipo, Detalles, [])
+    <- .print("[Coordinador] Sin candidatos capaces para ", Id, " (", Tipo, "). Enviando failure(no_match).");
+       -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
+       +incidencia(Id, Solicitante, Tipo, Detalles, fallida, ninguno, []);
+       reg::marcarFallida(Id, "no_match: sin agentes capaces en DF");
+       .send(Solicitante, failure, no_match(Id, Tipo)).
+
+// Hay candidatos -> reclutar al primero y guardar el resto para fallback
+@reclutar_primero[atomic]
++!asignar_o_fallar(Id, Solicitante, Tipo, Detalles, [Candidato | Resto])
+    <- .print("[Coordinador] Enviando REQUEST de reclutamiento a ", Candidato, " para ", Id, " (fallback=", Resto, ").");
+       -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
+       +incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Candidato, Resto);
+       .concat("Reclutando a ", Candidato, " para [", Id, "]...", Msg);
+       reg::logEvento(Msg);
+       .send(Candidato, request, resolver(Id, Tipo, Detalles, Solicitante)).
+
+// ============================================================================
+// FASE 3: Respuesta del agente reclutado (AGREE / REFUSE) y fallback
+// ============================================================================
+
+// El candidato acepta -> informar proxy_done al solicitante
+@candidato_acepta[atomic]
++!kqml_received(Reclutado, agree, incidencia_aceptada(Id), _MsgId)
+    : incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Reclutado, Resto)
+    <- .print("[Coordinador] ", Reclutado, " acepto ", Id, ". Informando proxy_done a ", Solicitante, ".");
+       -incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Reclutado, Resto);
+       +incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto);
+       reg::asignarIncidencia(Id, Reclutado);
+       .send(Solicitante, inform, proxy_done(Id, Reclutado)).
+
+// El candidato rechaza -> probar siguiente candidato de la lista de fallback
+@candidato_rechaza[atomic]
++!kqml_received(Candidato, refuse, incidencia_rechazada(Id, Motivo), _MsgId)
+    : incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Candidato, Resto)
+    <- .print("[Coordinador] ", Candidato, " rechazo ", Id, " (", Motivo, "). Probando fallback: ", Resto);
+       .concat(Candidato, " rechazo [", Id, "] (", Motivo, "). Probando siguiente candidato...", Msg);
+       reg::logEvento(Msg);
+       !intentar_siguiente_candidato(Id, Solicitante, Tipo, Detalles, Resto).
+
+// No quedan mas candidatos -> failure-proxy
+@fallback_agotado[atomic]
++!intentar_siguiente_candidato(Id, Solicitante, Tipo, Detalles, [])
+    <- .print("[Coordinador] Todos los candidatos rechazaron ", Id, ". Enviando failure(proxy_failed).");
+       -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
+       +incidencia(Id, Solicitante, Tipo, Detalles, fallida, ninguno, []);
+       reg::marcarFallida(Id, "proxy_failed: todos los candidatos rechazaron");
+       .send(Solicitante, failure, proxy_failed(Id, Tipo)).
+
+// Reclutar al siguiente candidato disponible
+@fallback_siguiente[atomic]
++!intentar_siguiente_candidato(Id, Solicitante, Tipo, Detalles, [Siguiente | Resto])
+    <- .print("[Coordinador] Reintentando reclutamiento de ", Id, " con ", Siguiente, ".");
+       -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
+       +incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Siguiente, Resto);
+       .concat("Fallback: reclutando a ", Siguiente, " para [", Id, "]...", Msg);
+       reg::logEvento(Msg);
+       .send(Siguiente, request, resolver(Id, Tipo, Detalles, Solicitante)).
+
+// ============================================================================
+// FASE 4: Cierre de incidencia notificado por el agente reclutado
+// ============================================================================
+
+@cerrar_incidencia_ok[atomic]
++!kqml_received(Reclutado, inform, incidencia_cerrada(Id, Resultado), _MsgId)
+    : incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto)
+    <- .print("[Coordinador] Incidencia ", Id, " cerrada por ", Reclutado, " con resultado: ", Resultado);
+       -incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto);
+       +incidencia(Id, Solicitante, Tipo, Detalles, resuelta, Reclutado, []);
+       .term2string(Resultado, ResStr);
+       reg::cerrarIncidencia(Id, ResStr).
+
+@cerrar_incidencia_fallo[atomic]
++!kqml_received(Reclutado, failure, incidencia_fallida_ejecucion(Id, Motivo), _MsgId)
+    : incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto)
+    <- .print("[Coordinador] Incidencia ", Id, " fallo durante ejecucion en ", Reclutado, ": ", Motivo);
+       -incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto);
+       +incidencia(Id, Solicitante, Tipo, Detalles, fallida, Reclutado, []);
+       .term2string(Motivo, MotivoStr);
+       reg::marcarFallida(Id, MotivoStr).
 
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
-
-// uncomment the include below to have an agent compliant with its organisation
-//{ include("$moise/asl/org-obedient.asl") }
+{ include("$moise/asl/org-obedient.asl") }
