@@ -21,7 +21,40 @@ puede_resolver(problema_riego, _)       :- true.
        .df_register("incidencia(plaga)");
        .df_register("incidencia(sequia)");
        .df_register("incidencia(problema_riego)");
-       .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.").
+       .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.");
+       est::activar(2000);
+       ?est::status(S);
+       ?est::temperatura(T);
+       ?est::presion(P);
+       ?est::viento(V);
+       ?est::lluvia(Ll);
+       ?est::humedad(H);
+       const::updateWeatherData(S,T,P,V,Ll,H);
+       .df_register("meteorologia-temperatura");
+       .df_register("meteorologia-presion");
+       .df_register("meteorologia-viento");
+       .df_register("meteorologia-lluvia");
+       .df_register("meteorologia-humedad");
+       .print("[SupervisorAmbiental] Iniciado y registrado en actividades de meteorología").
+// ============================================================================
+// Control del tiempo atmosferico y el como lo muestra
+// ============================================================================
+
++est::status(S)
+    <- ?est::temperatura(T);
+    ?est::presion(P);
+    ?est::viento(V);
+    ?est::lluvia(Ll);
+    ?est::humedad(H);
+    const::updateWeatherData(S,T,P,V,Ll,H).
+
++est::temperatura(T)
+    <- ?est::status(S);
+    ?est::presion(P);
+    ?est::viento(V);
+    ?est::lluvia(Ll);
+    ?est::humedad(H);
+    const::updateWeatherData(S,T,P,V,Ll,H).
 
 // ============================================================================
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)

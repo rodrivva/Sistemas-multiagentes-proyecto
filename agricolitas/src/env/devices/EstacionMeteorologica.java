@@ -63,7 +63,7 @@ public class EstacionMeteorologica extends Artifact {
     getObsProperty("lluvia").updateValue(ll);
     getObsProperty("humedad").updateValue(h);
 
-    log("Medicion: " + t + "ºC, " + p + "hPa, " + v + "km/h, " + ll + "mm, " + h + "%");
+    //log("Medicion: " + t + "ºC, " + p + "hPa, " + v + "km/h, " + ll + "mm, " + h + "%");
 
   }
 
