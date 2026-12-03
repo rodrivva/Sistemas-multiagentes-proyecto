@@ -4,6 +4,8 @@
 
 /* Initial beliefs and rules */
 
+// La ontología aportará perfil_cultivo(Cultivo, DuracionMs, RendimientoPorM2, Unidad)
+// y condiciones_idoneas(Cultivo, Temperatura, Presion, Viento, Lluvia, Humedad, Regado).
 /* Initial goals */
 
 !start.
@@ -12,6 +14,10 @@
 
 +!start : true
     <- .print("[GestorCultivos] Agente gestor_de_cultivos iniciado.");
+       lookupArtifact("parcela1", Parcela);
+       lookupArtifact("riego1", Riego);
+       linkArtifacts(Parcela, "riego-port", Riego);
+       meteo::activar(1000);
        // Espera breve para que los agentes resolutores se registren en el DF
        .wait(1000);
        // --- Bloque de prueba del protocolo FIPA Recruiting ---
@@ -35,6 +41,8 @@
 +incidencia_fallida(Id, Motivo)
     <- .print("[GestorCultivos] No se pudo resolver la incidencia ", Id, ". Motivo: ", Motivo).
 
+{ include("inc/cosecha_iniciador.asl") }
+{ include("inc/monitor_cultivos.asl") }
 { include("inc/fipa_recruiting_initiator.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
