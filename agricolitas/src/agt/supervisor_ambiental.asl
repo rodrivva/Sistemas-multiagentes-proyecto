@@ -17,25 +17,41 @@ puede_resolver(problema_riego, _)       :- true.
 /* Plans */
 
 +!start : true
+    <- !registrar_incidencias;
+       !iniciar_meteorologia;
+       !registrar_meteorologia.
+
+
+// ============================================================================
+// Limpieza del start
+// ============================================================================
+
++!registrar_incidencias
     <- .df_register("incidencia(alerta_meteorologica)");
        .df_register("incidencia(plaga)");
        .df_register("incidencia(sequia)");
        .df_register("incidencia(problema_riego)");
-       .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.");
-       est::activar(2000);
+       .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.").
+
++!iniciar_meteorologia
+    <- est::activar(2000);
        ?est::status(S);
        ?est::temperatura(T);
        ?est::presion(P);
        ?est::viento(V);
        ?est::lluvia(Ll);
        ?est::humedad(H);
-       const::updateWeatherData(S,T,P,V,Ll,H);
-       .df_register("meteorologia-temperatura");
+       const::updateWeatherData(S,T,P,V,Ll,H).
+
++!registrar_meteorologia
+    <- .df_register("meteorologia-temperatura");
        .df_register("meteorologia-presion");
        .df_register("meteorologia-viento");
        .df_register("meteorologia-lluvia");
        .df_register("meteorologia-humedad");
-       .print("[SupervisorAmbiental] Iniciado y registrado en actividades de meteorología").
+       .print("[SupervisorAmbiental] registrado en actividades de meteorología").
+
+
 // ============================================================================
 // Control del tiempo atmosferico y el como lo muestra
 // ============================================================================

@@ -16,6 +16,7 @@
        .wait(1000);
        // --- Bloque de prueba del protocolo FIPA Recruiting ---
        // (Chema puede sustituir estas llamadas por los disparadores reales al arar/sembrar/regar)
+       !suscribir_meteorologia;
        !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
        .wait(1000);
        !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
@@ -25,6 +26,15 @@
 // ============================================================================
 // Reacciones a los resultados del protocolo FIPA Recruiting
 // ============================================================================
+
++!suscribir_meteorologia
+    <- .df_subscribe("meteorologia-temperatura");
+       .df_subscribe("meteorologia-presion");
+       .df_subscribe("meteorologia-viento");
+       .df_subscribe("meteorologia-lluvia");
+       .df_subscribe("meteorologia-humedad");
+       .print("[GestorCultivos] se ha suscrito en el canal de meteorologia").
+
 
 +incidencia_asignada(Id, AgenteReclutado)
     <- .print("[GestorCultivos] Incidencia ", Id, " asignada a ", AgenteReclutado, ".").
