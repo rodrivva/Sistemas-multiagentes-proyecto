@@ -28,6 +28,12 @@ puede_resolver(problema_riego, _)    :- true.
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
 // ============================================================================
 
+
+//Este será el initiator de la subasta INGLESA
++!empezarSubasta(precio) //Ahora mismo el precio de reserva me la pela, dejémoslo en 100, luego veremos
+    <- .print("[GestorRecursos] Resolviend")
+
+
 +!ejecutar_resolucion(Id, averia_maquinaria, Detalles, Solicitante)
     <- .print("[GestorRecursos] Resolviendo averia de maquinaria (", Id, "): ", Detalles);
        // TODO (Guillermo): invocar mantenimiento/sustitucion en el artefacto de maquinaria correspondiente
