@@ -9,7 +9,7 @@ import cartago.OPERATION;
 
 public class EstacionMeteorologica extends Artifact {
   private final Random rnd = new Random();
-  private int intervalo;
+  private long sesion;
 
   public void init() {
     defineObsProperty("status", "inactiva");   
@@ -17,7 +17,8 @@ public class EstacionMeteorologica extends Artifact {
     defineObsProperty("presion", 1013.0);      
     defineObsProperty("viento", 10.0);         
     defineObsProperty("lluvia", 0.0);          
-    defineObsProperty("humedad", 50.0);        
+    defineObsProperty("humedad", 50.0);
+    defineObsProperty("medicion", 20, 1013.0, 10.0, 0.0, 50);        
   }
 
   @OPERATION
@@ -30,22 +31,23 @@ public class EstacionMeteorologica extends Artifact {
       failed("El intervalo debe ser positivo");
       return;
     }
-    this.intervalo = intervalo;
     getObsProperty("status").updateValue("activa");
-    execInternalOp("ciclo");
+    execInternalOp("ciclo", ++sesion, intervalo);
   }
 
   @OPERATION
   public void desactivar() {
+    sesion++;
     getObsProperty("status").updateValue("inactiva");
+    if (hasObsProperty("medicion")) removeObsProperty("medicion");
   }
 
   // Mide cada "intervalo" ms mientras la estacion este activa
   @INTERNAL_OPERATION
-  private void ciclo() {
-    while (getObsProperty("status").stringValue().equals("activa")) {
+  private void ciclo(long turno, int intervalo) {
+    while (turno == sesion) {
       await_time(intervalo);
-      medir();
+      if (turno == sesion) medir();
     }
   }
 
@@ -62,8 +64,7 @@ public class EstacionMeteorologica extends Artifact {
     getObsProperty("viento").updateValue(v);
     getObsProperty("lluvia").updateValue(ll);
     getObsProperty("humedad").updateValue(h);
-
-    log("Medicion: " + t + "ºC, " + p + "hPa, " + v + "km/h, " + ll + "mm, " + h + "%");
+    getObsProperty("medicion").updateValues(t, p, v, ll, h);
 
   }
 

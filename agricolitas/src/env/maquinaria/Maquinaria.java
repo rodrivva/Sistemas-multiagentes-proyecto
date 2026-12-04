@@ -18,23 +18,35 @@ public abstract class Maquinaria extends Artifact {
 
   @OPERATION
   public void reservar() {
-    int d = getObsProperty("disponibles").intValue(); //d es cuantos disponibles
+    reservar(1);
+  }
+
+  @OPERATION
+  public void reservar(int cantidad) {
+    int d = getObsProperty("disponibles").intValue();
     if (getObsProperty("status").stringValue().equals("mantenimiento")) {
       failed("La maquinaria requiere mantenimiento");
       return;
     }
-    if (d <= 0) {
-      failed("No quedan maquinas disponibles");
+    if (cantidad <= 0 || cantidad > d) {
+      failed("Cantidad de maquinaria no disponible");
       return;
     }
-    getObsProperty("disponibles").updateValue(d - 1);
+    getObsProperty("disponibles").updateValue(d - cantidad);
   }
 
   @OPERATION
   public void liberar() {
+    liberar(1);
+  }
+
+  @OPERATION
+  public void liberar(int cantidad) {
     int d = getObsProperty("disponibles").intValue();
     int total = getObsProperty("num_maquinas").intValue();
-    if (d < total) getObsProperty("disponibles").updateValue(d + 1);
+    if (cantidad > 0 && cantidad <= total - d) {
+      getObsProperty("disponibles").updateValue(d + cantidad);
+    }
   }
 
   @OPERATION
