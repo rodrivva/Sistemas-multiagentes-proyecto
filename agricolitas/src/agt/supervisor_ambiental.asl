@@ -59,7 +59,8 @@ puede_resolver(problema_riego, _)       :- true.
            .send(Destinatario, inform, estado_meteorologia(S));
            .send(Destinatario, inform,
                  medicion_meteorologica(T, P, V, Ll, H))
-       }.
+       };
+       const::updateLogs("Log de medición enviado").
 
 // Propaga cambios de estado sin intentar leer una medición inexistente
 +est::status(S)

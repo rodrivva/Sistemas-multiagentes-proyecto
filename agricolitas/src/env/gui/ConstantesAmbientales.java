@@ -1,10 +1,15 @@
 package gui;
 
+
+import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -20,14 +25,17 @@ public class ConstantesAmbientales extends Artifact{
     private JLabel lblViento;
     private JLabel lblLluvia;
     private JLabel lblHumedad;
+    private JTextArea logs;
+    private JScrollPane scrollLogs;
+    private static int contlogs = 0;
 
     void init() {
         // Inicializamos la interfaz gráfica en el hilo de eventos de Swing
         SwingUtilities.invokeLater(() -> {
             frame = new JFrame("Panel Meteorológico");
-            frame.setSize(350, 300);
+            frame.setSize(400, 400);
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setLayout(new GridLayout(6, 1, 5, 5));
+            frame.setLayout(new BorderLayout(5, 5));
 
             lblStatus = new JLabel(" Estado: Activo", SwingConstants.LEFT);
             lblTemp = new JLabel(" Temperatura: -- °C", SwingConstants.LEFT);
@@ -35,6 +43,10 @@ public class ConstantesAmbientales extends Artifact{
             lblViento = new JLabel(" Viento: -- km/h", SwingConstants.LEFT);
             lblLluvia = new JLabel(" Lluvia: -- mm", SwingConstants.LEFT);
             lblHumedad = new JLabel(" Humedad: -- %", SwingConstants.LEFT);
+
+            logs = new JTextArea(5,40);
+            logs.setEditable(false);
+            scrollLogs = new JScrollPane(logs);
 
             // Estilo básico para legibilidad
             Font font = new Font("Arial", Font.PLAIN, 14);
@@ -44,13 +56,18 @@ public class ConstantesAmbientales extends Artifact{
             lblViento.setFont(font);
             lblLluvia.setFont(font);
             lblHumedad.setFont(font);
+
+            JPanel panelEtiquetas = new JPanel(new GridLayout(6, 1, 5, 5));
+            panelEtiquetas.add(lblStatus);
+            panelEtiquetas.add(lblTemp);
+            panelEtiquetas.add(lblPresion);
+            panelEtiquetas.add(lblViento);
+            panelEtiquetas.add(lblLluvia);
+            panelEtiquetas.add(lblHumedad);
             
-            frame.add(lblStatus);
-            frame.add(lblTemp);
-            frame.add(lblPresion);
-            frame.add(lblViento);
-            frame.add(lblLluvia);
-            frame.add(lblHumedad);
+            frame.add(panelEtiquetas, BorderLayout.NORTH);
+            frame.add(scrollLogs, BorderLayout.CENTER);
+
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         });
@@ -82,6 +99,14 @@ public class ConstantesAmbientales extends Artifact{
             lblViento.setText(" Viento: " + viento + " km/h");
             lblLluvia.setText(" Lluvia: " + lluvia + " mm");
             lblHumedad.setText(" Humedad: " + humedad + " %");
+        });
+    }
+
+    @OPERATION
+    public void updateLogs(String message){
+        contlogs++;
+        SwingUtilities.invokeLater(() -> {
+            logs.append("Log num " + contlogs + ": "+ message + "\n");
         });
     }
 }
