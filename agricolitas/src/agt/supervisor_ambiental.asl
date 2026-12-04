@@ -34,7 +34,7 @@ puede_resolver(problema_riego, _)       :- true.
        .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.").
 
 +!iniciar_meteorologia
-    <- est::activar(2000);
+    <- est::activar(5000);
        ?est::status(S);
        ?est::medicion(T,P,V,Ll,H);
        const::updateWeatherData(S,T,P,V,Ll,H).
