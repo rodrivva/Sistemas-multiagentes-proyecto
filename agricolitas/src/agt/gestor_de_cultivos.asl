@@ -43,14 +43,12 @@
 
 +!kqml_received(Proveedor, inform, estado_meteorologia(S), _MsgId)
     <- -status(_);
-       +status(S);
-       .print("[GestorCultivos] Estado recibido de ", Proveedor, ": ", S).
+       +status(S).
 
 +!kqml_received(Proveedor, inform,
                 medicion_meteorologica(T, P, V, Ll, H), _MsgId)
     <- -medicion(_, _, _, _, _);
-       +medicion(T, P, V, Ll, H);
-       .print("[GestorCultivos] Medición recibida de ", Proveedor).
+       +medicion(T, P, V, Ll, H).
 
 +incidencia_asignada(Id, AgenteReclutado)
     <- .print("[GestorCultivos] Incidencia ", Id, " asignada a ", AgenteReclutado, ".").
