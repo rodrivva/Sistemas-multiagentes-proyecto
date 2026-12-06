@@ -10,6 +10,9 @@ puede_resolver(plaga, _)                :- true.
 puede_resolver(sequia, _)               :- true.
 puede_resolver(problema_riego, _)       :- true.
 
+// Número de la muestra de lluvia, compartido por todos los suscriptores.
+secuencia_meteo(0).
+
 /* Initial goals */
 
 !start.
@@ -51,36 +54,28 @@ puede_resolver(problema_riego, _)       :- true.
        .send(Suscriptor, inform, estado_meteorologia(S));
        .print("[SupervisorAmbiental] Suscriptor añadido: ", Suscriptor).
 
-// Cada medición nueva actualiza la interfaz y se envía al gestor
+// Hecho por Chema: cada medición se numera para que las parcelas contabilicen su lluvia una sola vez.
+@publicar_medicion[atomic]
 +est::medicion(T, P, V, Ll, H)
     <- ?est::status(S);
        const::updateWeatherData(S, T, P, V, Ll, H);
+       ?secuencia_meteo(Anterior);
+       Numero = Anterior + 1;
+       -+secuencia_meteo(Numero);
        for (suscriptor_meteorologia(Destinatario)) {
            .send(Destinatario, inform, estado_meteorologia(S));
            .send(Destinatario, inform,
-                 medicion_meteorologica(T, P, V, Ll, H))
+                 medicion_meteorologica(Numero, T, P, V, Ll, H))
        };
        const::updateLogs("Log de medición enviado").
 
 // Propaga cambios de estado sin intentar leer una medición inexistente
 +est::status(S)
-    <- for (suscriptor_meteorologia(Destinatario)) {
+    <- if (est::medicion(T,P,V,Ll,H)) { const::updateWeatherData(S,T,P,V,Ll,H) }
+       for (suscriptor_meteorologia(Destinatario)) {
            .send(Destinatario, inform, estado_meteorologia(S))
        }.
 
-// ============================================================================
-// Control del tiempo atmosferico y el como lo muestra
-// ============================================================================
-
-+est::status(S)
-    <- ?est::medicion(T,P,V,Ll,H);
-    const::updateWeatherData(S,T,P,V,Ll,H).
-
-+est::medicion(T,P,V,Ll,H)
-    <- ?est::status(S);
-    const::updateWeatherData(S,T,P,V,Ll,H).
-
-// ============================================================================
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
 // ============================================================================
 

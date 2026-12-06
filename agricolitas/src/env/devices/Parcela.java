@@ -6,6 +6,15 @@ import cartago.INTERNAL_OPERATION;
 import cartago.OPERATION;
 import cartago.OUTPORT;
 import cartago.OperationException;
+import cartago.OpFeedbackParam;
+import jason.asSemantics.Agent;
+import jason.asSemantics.Unifier;
+import jason.asSyntax.ASSyntax;
+import jason.asSyntax.NumberTerm;
+import jason.asSyntax.Term;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Parcela de cultivo. Se comunica con su SistemaRiego mediante
@@ -19,6 +28,14 @@ import cartago.OperationException;
 
 public class Parcela extends Artifact {
   private String id;
+  private Agent ontologia;
+  private double lluviaConsultada;
+  // Parámetros de simulación en puntos porcentuales por segundo o por mm.
+  private static final double PERDIDA_POR_SEGUNDO = 0.10;
+  private static final double RIEGO_POR_SEGUNDO = 0.50;
+  private static final double APORTE_POR_MM = 0.50;
+  private long instanteSuelo;
+  private long ultimaMuestra;
   private long ciclo;
   private boolean creciendo;
   private long ultimaActualizacion;
@@ -29,6 +46,23 @@ public class Parcela extends Artifact {
 
   public void init(String id, double area) {
     this.id = id;
+    // Se consultan las mismas reglas Jason que utiliza el gestor.
+    ontologia = new Agent();
+    ontologia.initAg();
+    try {
+      InputStream recurso = getClass().getClassLoader().getResourceAsStream("agt/inc/ontologia_cultivos.asl");
+      if (recurso == null) recurso = Files.newInputStream(Path.of("src/agt/inc/ontologia_cultivos.asl"));
+      try (InputStream entrada = recurso) {
+        ontologia.parseAS(entrada, "ontologia_cultivos.asl");
+        ontologia.addInitialBelsInBB();
+      }
+    } catch (Exception e) {
+      failed("No se pudo cargar la ontología: " + e.getMessage());
+      return;
+    }
+    defineObsProperty("humedad_suelo", 60.0);
+    instanteSuelo = System.nanoTime();
+    execInternalOp("cicloSuelo");
     defineObsProperty("id", id);
     defineObsProperty("area", area);          // m2
     defineObsProperty("regado", false);
@@ -39,6 +73,73 @@ public class Parcela extends Artifact {
     defineObsProperty("madurez", 0);
     defineObsProperty("estado_cultivo", "Sin sembrar");
     defineObsProperty("ultima_cosecha", "ninguno", 0.0, "");
+  }
+
+  // El suelo conserva el agua entre siembras y evoluciona incluso sin cultivo.
+  @INTERNAL_OPERATION
+  void cicloSuelo() {
+    while (true) {
+      await_time(1000);
+      consultarAmbiente();
+    }
+  }
+
+  // Cada parcela lee la estación por su cuenta una vez por segundo.
+  // El gestor puede recibir o dejar de recibir mensajes sin detener este ciclo.
+  private void consultarAmbiente() {
+    try {
+      OpFeedbackParam<Object[]> respuesta = new OpFeedbackParam<>();
+      execLinkedOp(lookupArtifact("estacion"), "consultarClima", respuesta);
+      Object[] datos = respuesta.get();
+      double acumulado = ((Number) datos[6]).doubleValue();
+      actualizarSuelo(Math.max(0, acumulado - lluviaConsultada));
+      lluviaConsultada = acumulado;
+      String cultivo = getObsProperty("cultivo").stringValue();
+      if (cultivo.equals("ninguno") || getObsProperty("cosechable").booleanValue()) return;
+      Term nombre = ASSyntax.createString(cultivo);
+      Unifier perfil = new Unifier();
+      if (!ontologia.believes(ASSyntax.createLiteral("perfil_cultivo", nombre,
+          ASSyntax.createVar("D"), ASSyntax.createVar("R"), ASSyntax.createVar("U")), perfil)) return;
+      boolean favorables = datos[0].equals("activa")
+          && ontologia.believes(ASSyntax.createLiteral("condiciones_idoneas", nombre,
+              ASSyntax.createNumber(((Number) datos[1]).doubleValue()),
+              ASSyntax.createNumber(((Number) datos[2]).doubleValue()),
+              ASSyntax.createNumber(((Number) datos[3]).doubleValue()),
+              ASSyntax.createNumber(((Number) datos[4]).doubleValue()),
+              ASSyntax.createNumber(((Number) datos[5]).doubleValue()),
+              ASSyntax.createNumber(getObsProperty("humedad_suelo").doubleValue())), new Unifier());
+      aplicarCondiciones(cultivo, (int) ((NumberTerm) perfil.get("D")).solve(),
+          ((NumberTerm) perfil.get("R")).solve(),
+          ((jason.asSyntax.StringTerm) perfil.get("U")).getString(), favorables);
+    } catch (Exception e) {
+      actualizarSuelo(0);
+      if (creciendo) {
+        avanzar();
+        creciendo = false;
+        ciclo++;
+      }
+      log("Consulta meteorológica pendiente: " + e.getMessage());
+    }
+  }
+
+  private void actualizarSuelo(double lluviaMm) {
+    long ahora = System.nanoTime();
+    double segundos = (ahora - instanteSuelo) / 1_000_000_000.0;
+    instanteSuelo = ahora;
+    double riego = getObsProperty("regado").booleanValue() ? RIEGO_POR_SEGUNDO : 0;
+    double anterior = getObsProperty("humedad_suelo").doubleValue();
+    double saldo = anterior + segundos * (riego - PERDIDA_POR_SEGUNDO);
+    double humedad = Math.min(100, Math.max(0, saldo) + lluviaMm * APORTE_POR_MM);
+    if (anterior != humedad) getObsProperty("humedad_suelo").updateValue(humedad);
+  }
+
+  // El número identifica el intervalo de lluvia y evita contabilizar reenvíos.
+  @OPERATION
+  public void aplicarLluvia(long muestra, double mm) {
+    if (!Double.isFinite(mm) || mm < 0) { failed("Lluvia no válida"); return; }
+    if (muestra <= ultimaMuestra) return;
+    actualizarSuelo(mm);
+    ultimaMuestra = muestra;
   }
 
   @OPERATION
@@ -62,7 +163,7 @@ public class Parcela extends Artifact {
     getObsProperty("estado_cultivo").updateValue("En crecimiento");
   }
 
-  // El gestor evalúa el clima y el riego con las reglas del cultivo.
+  // La consulta interna evalúa el clima y el suelo con las reglas del cultivo.
   @OPERATION
   public void aplicarCondiciones(String cultivo, int tiempoMs, double cantidadPorM2,
                                  String unidadProduccion, boolean idoneas) {
@@ -146,6 +247,7 @@ public class Parcela extends Artifact {
   public void regar() {
     try {
       execLinkedOp("riego-port", "activar", id);
+      actualizarSuelo(0); // Cierra el intervalo con el estado anterior del riego.
       getObsProperty("regado").updateValue(true);
     } catch (OperationException e) {
       failed("No se pudo activar el riego: " + e.getMessage());
@@ -156,6 +258,7 @@ public class Parcela extends Artifact {
   public void finRiego() {
     try {
       execLinkedOp("riego-port", "desactivar", id);
+      actualizarSuelo(0); // Cierra el intervalo con el estado anterior del riego.
       getObsProperty("regado").updateValue(false);
     } catch (OperationException e) {
       failed("No se pudo desactivar el riego: " + e.getMessage());

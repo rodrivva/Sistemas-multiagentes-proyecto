@@ -5,11 +5,14 @@ import java.util.Random;
 import cartago.Artifact;
 import cartago.INTERNAL_OPERATION;
 import cartago.OPERATION;
+import cartago.LINK;
+import cartago.OpFeedbackParam;
 
 
 public class EstacionMeteorologica extends Artifact {
   private final Random rnd = new Random();
   private long sesion;
+  private double lluviaAcumulada;
 
   public void init() {
     defineObsProperty("status", "inactiva");   
@@ -42,6 +45,20 @@ public class EstacionMeteorologica extends Artifact {
     if (hasObsProperty("medicion")) removeObsProperty("medicion");
   }
 
+  // Hecho por Chema: lectura directa para las parcelas, independiente del supervisor.
+  // El acumulado permite recuperar lluvia entre consultas sin contarla dos veces.
+  @LINK
+  public void consultarClima(OpFeedbackParam<Object[]> datos) {
+    datos.set(new Object[] {
+        getObsProperty("status").stringValue(),
+        getObsProperty("temperatura").doubleValue(),
+        getObsProperty("presion").doubleValue(),
+        getObsProperty("viento").doubleValue(),
+        getObsProperty("lluvia").doubleValue(),
+        getObsProperty("humedad").doubleValue(), lluviaAcumulada
+    });
+  }
+
   // Mide cada "intervalo" ms mientras la estacion este activa
   @INTERNAL_OPERATION
   private void ciclo(long turno, int intervalo) {
@@ -59,12 +76,19 @@ public class EstacionMeteorologica extends Artifact {
     int ll = rnd.nextInt(51);         // 0 a 50 mm
     int h = rnd.nextInt(101);         // 0 a 100 %
 
+    lluviaAcumulada += ll;
     getObsProperty("temperatura").updateValue(t);
     getObsProperty("presion").updateValue(p);
     getObsProperty("viento").updateValue(v);
     getObsProperty("lluvia").updateValue(ll);
     getObsProperty("humedad").updateValue(h);
-    getObsProperty("medicion").updateValues(t, p, v, ll, h);
+    //hecho por Chema
+    // Tras reactivar la estación, la primera lectura restablece la medición observable.
+    if (hasObsProperty("medicion")) {
+      getObsProperty("medicion").updateValues(t, p, v, ll, h);
+    } else {
+      defineObsProperty("medicion", t, p, v, ll, h);
+    }
 
   }
 

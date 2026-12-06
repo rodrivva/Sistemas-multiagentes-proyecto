@@ -1,5 +1,5 @@
 // Cada namespace identifica una parcela. La primera percepción carga la fila completa.
-+P::estado_cultivo(_) <- !refrescar_parcela(P); !evaluar_cultivo(P).
++P::estado_cultivo(_) <- !refrescar_parcela(P).
 +P::ultima_cosecha(_, _, _) <- !refrescar_parcela(P).
 +P::madurez(_) <- !refrescar_parcela(P).
 
@@ -21,34 +21,21 @@
 
 +!kqml_received(Proveedor, inform, estado_meteorologia(S), _MsgId)
     <- -status(_);
+       if (S == "inactiva") { -medicion(_, _, _, _, _) }
        +status(S);
        .print("[GestorCultivos] Estado meteorológico recibido de ", Proveedor, ": ", S).
 
-+!kqml_received(Proveedor, inform, medicion_meteorologica(T, P, V, Ll, H), _MsgId)
-    <- -medicion(_, _, _, _, _);
+// El gestor conserva las mediciones recibidas para sus decisiones agrícolas.
+@recibir_medicion[atomic]
++!kqml_received(ag_ambiente, inform, medicion_meteorologica(Numero, T, P, V, Ll, H), _MsgId)
+    : not ultima_muestra_previa(Numero)
+    <- -+ultima_muestra(Numero);
+       -medicion(_, _, _, _, _);
        +medicion(T, P, V, Ll, H);
-       .print("[GestorCultivos] Medición recibida de ", Proveedor, ": ",
+       .print("[GestorCultivos] Medición recibida de ag_ambiente: ",
               T, ", ", P, ", ", V, ", ", Ll, ", ", H).
 
-+medicion(_, _, _, _, _) <- !evaluar_parcelas.
-+status(_) <- !evaluar_parcelas.
-+P::regado(_) <- !evaluar_cultivo(P).
-+perfil_cultivo(_, _, _, _) <- !evaluar_parcelas.
-
-+!evaluar_parcelas
-    <- for (parcela_en_monitor(P)) { !evaluar_cultivo(P) }.
-
-@evaluar_condiciones[atomic]
-+!evaluar_cultivo(P)
-    : P::estado_cultivo("En crecimiento") & P::cultivo(C) & P::regado(R)
-      & perfil_cultivo(C, Duracion, Rendimiento, Unidad)
-    <- if (status("activa") & medicion(T, Pres, V, L, H)
-           & condiciones_idoneas(C, T, Pres, V, L, H, R)) {
-           P::aplicarCondiciones(C, Duracion, Rendimiento, Unidad, true)
-       } else {
-           P::aplicarCondiciones(C, Duracion, Rendimiento, Unidad, false)
-       }.
-+!evaluar_cultivo(_).
+ultima_muestra_previa(N) :- ultima_muestra(U) & N <= U.
 
 // La traza observa las decisiones del iniciador. Las operaciones de pantalla se
 // ejecutan en intenciones separadas de la reserva y de la cosecha.
