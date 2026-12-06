@@ -47,3 +47,8 @@
 +!kqml_received(Resolutor, failure, incidencia_fallida(Id, Tipo, Motivo), _MsgId)
     <- .print("[FIPA-Recruiting/Initiator] ", Resolutor, " fallo al resolver ", Id, " (", Tipo, "): ", Motivo);
        +incidencia_fallida(Id, fallo_resolucion(Resolutor, Motivo)).
+
+
+  
+
+  

@@ -21,6 +21,21 @@ mas agricolitas {
     agent ag_cultivo: gestor_de_cultivos.asl { // Chema
       focus: monitor::w.monitor_cultivos
       focus: parcela1::w.parcela1
+      beliefs: urgencia(65)
+    }
+
+    
+    agent ag_cultivo2: gestor_de_cultivos.asl { // He hecho 3 para que pujen. 
+      focus: monitor::w.monitor_cultivos
+      focus: parcela1::w.parcela1
+      beliefs: urgencia(90)  
+    }
+
+    
+    agent ag_cultivo3: gestor_de_cultivos.asl { // 
+      focus: monitor::w.monitor_cultivos
+      focus: parcela1::w.parcela1
+      beliefs: urgencia(95)  
     }
 
     agent ag_ambiente: supervisor_ambiental.asl { // David
@@ -33,6 +48,8 @@ mas agricolitas {
       focus: remolque::w.remolque1
       focus: abonadora::w.abonadora1
       focus: azada::w.azada1
+      beliefs: precio_inicial(30), incremento_subasta(15), timeout_subasta(2000) //Primero cuesta 30, pujan, sigue auymentando de 15 en 15 
+                                                                                //y cuando pasan 2 segundos sin nada, se elige ganador 
     }
 
     agent ag_incidencias: coordinador_de_incidencias.asl { // Rodrigo
