@@ -20,15 +20,67 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 /* Plans */
 
 +!start : true
-    <- .df_register("coordinador_incidencias");
+    <- .print("[Coordinador] Agente coordinador_de_incidencias iniciado, esperando metas organizacionales.").
+
+// ============================================================================
+// Planes organizacionales (MOISE / ORA4MAS)
+// ============================================================================
+
++!inicializar_coordinador[scheme(S), source(self)]
+    <- .print("[Coordinador/Org] Ejecutando meta inicializar_coordinador en esquema ", S);
+       .df_register("coordinador_incidencias");
        .print("[Coordinador] Agente coordinador_de_incidencias iniciado y registrado en DF.");
-       reg::logEvento("Coordinador de incidencias iniciado (FIPA Recruiting listo).").
+       reg::logEvento("Coordinador de incidencias iniciado (FIPA Recruiting + MOISE listo).").
+
++!registrar_incidencia[scheme(SchName), source(self)]
+    : incidencia_de_esquema(SchName, Id)
+    <- .print("[Coordinador/Org] Meta registrar_incidencia cumplida en ", SchName, " para ", Id).
+
++!reclutar_resolutor[scheme(SchName), source(self)]
+    : incidencia_de_esquema(SchName, Id)
+      & incidencia(Id, Solicitante, Tipo, Detalles, _, _, _)
+    <- .print("[Coordinador/Org] Ejecutando meta reclutar_resolutor en ", SchName, " para ", Id);
+       !!reclutar(Id, Solicitante, Tipo, Detalles).
+
++!cerrar_incidencia[scheme(SchName), source(self)]
+    : incidencia_de_esquema(SchName, Id)
+    <- .print("[Coordinador/Org] Meta cerrar_incidencia cumplida en ", SchName, " para ", Id);
+       -esquema_incidencia(Id, SchName);
+       -incidencia_de_esquema(SchName, Id).
+
++!retirar_esquema_incidencia(Id)
+    : esquema_incidencia(Id, SchName)
+      & scheme(SchName, _, SchId)
+    <- .wait(150);
+       -esquema_incidencia(Id, SchName);
+       -incidencia_de_esquema(SchName, Id);
+       destroy[artifact_id(SchId)];
+       .print("[Coordinador/Org] Esquema fallido ", SchName, " cerrado y destruido.").
++!retirar_esquema_incidencia(_).
 
 // ============================================================================
 // FASE 1: Recepcion de solicitud PROXY (FIPA Recruiting)
 // ============================================================================
 
 @recibir_proxy_valido[atomic]
++!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
+    : not incidencia(Id, _, _, _, _, _, _) & group(expl1, explotacion, GrId) & joined(o, OrgWId)
+    <- .print("[Coordinador] PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
+       +incidencia(Id, Solicitante, Tipo, Detalles, buscando, ninguno, []);
+       .term2string(Detalles, DetallesStr);
+       reg::registrarIncidencia(Id, Solicitante, Tipo, DetallesStr);
+       .send(Sender, agree, proxy_aceptado(Id));
+       .term2string(Id, IdStr);
+       .concat("sch_", IdStr, SchStr);
+       .term2string(SchName, SchStr);
+       +esquema_incidencia(Id, SchName);
+       +incidencia_de_esquema(SchName, Id);
+       createScheme(SchName, gestion_incidencia, SchId)[wid(OrgWId)];
+       focus(SchId)[wid(OrgWId)];
+       addScheme(SchName)[artifact_id(GrId)];
+       .print("[Coordinador/Org] Esquema dinamico ", SchName, " creado para ", Id).
+
+@recibir_proxy_valido_sin_org[atomic]
 +!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
     : not incidencia(Id, _, _, _, _, _, _)
     <- .print("[Coordinador] PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
@@ -76,7 +128,8 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
        -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
        +incidencia(Id, Solicitante, Tipo, Detalles, fallida, ninguno, []);
        reg::marcarFallida(Id, "no_match: sin agentes capaces en DF");
-       .send(Solicitante, failure, no_match(Id, Tipo)).
+       .send(Solicitante, failure, no_match(Id, Tipo));
+       !!retirar_esquema_incidencia(Id).
 
 // Hay candidatos -> reclutar al primero y guardar el resto para fallback
 @reclutar_primero[atomic]
@@ -118,7 +171,8 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
        -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
        +incidencia(Id, Solicitante, Tipo, Detalles, fallida, ninguno, []);
        reg::marcarFallida(Id, "proxy_failed: todos los candidatos rechazaron");
-       .send(Solicitante, failure, proxy_failed(Id, Tipo)).
+       .send(Solicitante, failure, proxy_failed(Id, Tipo));
+       !!retirar_esquema_incidencia(Id).
 
 // Reclutar al siguiente candidato disponible
 @fallback_siguiente[atomic]

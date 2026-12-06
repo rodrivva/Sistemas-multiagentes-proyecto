@@ -13,72 +13,133 @@
 
 <structural-specification>
 
-<role-definitions>
-    <role id="ges_cultivos" />
-    <role id="ges_recursos" />
-    <role id="coord_ambiental" />
-    <role id="superv_ambiental" />
-</role-definitions>
+    <role-definitions>
+        <role id="miembro_explotacion" />
+        <role id="resolutor_incidencias">
+            <extends role="miembro_explotacion" />
+        </role>
+        <role id="gestor_cultivos">
+            <extends role="miembro_explotacion" />
+        </role>
+        <role id="supervisor_ambiental">
+            <extends role="resolutor_incidencias" />
+        </role>
+        <role id="gestor_recursos">
+            <extends role="resolutor_incidencias" />
+        </role>
+        <role id="coord_incidencias">
+            <extends role="miembro_explotacion" />
+        </role>
+    </role-definitions>
 
-<group-specification id="group1">
-    <roles>
-        <role id="ges_cultivos" min="1" max="1"/>
-        <role id="ges_recursos" min="1" max="1"/>
-        <role id="coord_ambiental" min="1" max="1"/>
-        <role id="superv_ambiental" min="1" max="1"/>
-    </roles>
-    <!--
-    <links>
-       <link from="role1" to="role2" type="authority"     scope="intra-group" bi-dir="false"/>
-       <link from="role2" to="role1" type="communication" scope="intra-group" bi-dir="false"/>
-    </links>
-    -->
-    <formation-constraints>
-       <compatibility from="role1" to="role2" />
-    </formation-constraints>
-</group-specification>
+    <group-specification id="explotacion">
+        <roles>
+            <role id="gestor_cultivos"      min="1" max="5" />
+            <role id="supervisor_ambiental" min="1" max="1" />
+            <role id="gestor_recursos"      min="1" max="1" />
+            <role id="coord_incidencias"    min="1" max="1" />
+        </roles>
+
+        <links>
+            <link from="gestor_cultivos"       to="supervisor_ambiental"  type="communication" scope="intra-group" bi-dir="true" />
+            <link from="gestor_cultivos"       to="gestor_recursos"       type="communication" scope="intra-group" bi-dir="true" />
+            <link from="miembro_explotacion"   to="coord_incidencias"     type="communication" scope="intra-group" bi-dir="true" />
+            <link from="coord_incidencias"     to="resolutor_incidencias" type="authority"     scope="intra-group" bi-dir="false" />
+            <link from="resolutor_incidencias" to="coord_incidencias"     type="communication" scope="intra-group" bi-dir="false" />
+        </links>
+    </group-specification>
+
 </structural-specification>
 
 <functional-specification>
-    <scheme id="gestion_explotacion">
-        <goal id="escogerParcela">
+
+    <!-- Esquema 1: Arranque y ciclo operativo normal de la explotación -->
+    <scheme id="operacion_explotacion">
+        <goal id="operar_explotacion" ds="Operacion ordinaria de la explotacion agricola">
             <plan operator="sequence">
-                <goal id="irParcela"    ttf="20 minutes" ds="description goal2"/>
-                <goal id="explorarParcela"/>
-                <goal id="goal4"/>
+                <goal id="inicializar_servicios" ds="Arranque inicial de servicios y registro en DF">
+                    <plan operator="parallel">
+                        <goal id="inicializar_ambiente" ds="Activar estacion meteorologica y registrar servicios ambientales" />
+                        <goal id="inicializar_recursos" ds="Registrar capacidades de resolucion de recursos en el DF" />
+                        <goal id="inicializar_coordinador" ds="Iniciar coordinador de incidencias y registro" />
+                    </plan>
+                </goal>
+                <goal id="vincular_monitorizacion" ds="Enlazar parcelas con riego y suscribirse a meteorologia" />
+                <goal id="supervisar_ciclo_cultivo" ds="Evaluar parcelas segun condiciones ambientales" />
             </plan>
         </goal>
 
-        <mission id="misionParcela" min="1" max="1">
-            <goal id="escogerParcela"/>
-            <goal id="goal4"/>
+        <mission id="m_inicio_ambiente" min="1" max="1">
+            <goal id="inicializar_ambiente" />
         </mission>
-        <mission id="missionAsignar" min="1" max="1">
-            <goal id="goal3"/>
+        <mission id="m_inicio_recursos" min="1" max="1">
+            <goal id="inicializar_recursos" />
+        </mission>
+        <mission id="m_inicio_coordinador" min="1" max="1">
+            <goal id="inicializar_coordinador" />
+        </mission>
+        <mission id="m_gestion_cultivos" min="1" max="5">
+            <goal id="vincular_monitorizacion" />
+            <goal id="supervisar_ciclo_cultivo" />
         </mission>
     </scheme>
+
+    <!-- Esquema 2: Flujo dinámico de cosecha de una parcela -->
+    <scheme id="cosecha_parcela">
+        <goal id="ejecutar_cosecha" ds="Coordinar reserva de recursos y recoleccion de parcela">
+            <plan operator="sequence">
+                <goal id="solicitar_recursos_cosecha" ds="Solicitar maquinaria y material para cosecha" />
+                <goal id="reservar_recursos_cosecha" ttf="15 seconds" ds="Evaluar disponibilidad y reservar lote de recursos" />
+                <goal id="cosechar_parcela" ds="Ejecutar la cosecha en el artefacto Parcela" />
+            </plan>
+        </goal>
+
+        <mission id="m_iniciar_cosecha" min="1" max="5">
+            <goal id="solicitar_recursos_cosecha" />
+            <goal id="cosechar_parcela" />
+        </mission>
+        <mission id="m_proveer_recursos" min="1" max="1">
+            <goal id="reservar_recursos_cosecha" />
+        </mission>
+    </scheme>
+
+    <!-- Esquema 3: Flujo dinámico de gestión de incidencias (FIPA Recruiting) -->
+    <scheme id="gestion_incidencia">
+        <goal id="atender_incidencia" ds="Gestion integral de una incidencia agricola">
+            <plan operator="sequence">
+                <goal id="registrar_incidencia" ds="Aceptar proxy y registrar incidencia" />
+                <goal id="reclutar_resolutor" ds="Buscar candidatos en DF y asignar resolutor" />
+                <goal id="resolver_incidencia" ttf="30 seconds" ds="Ejecutar protocolo de resolucion de la incidencia" />
+                <goal id="cerrar_incidencia" ds="Registrar cierre y resultado de la incidencia" />
+            </plan>
+        </goal>
+
+        <mission id="m_coordinar_incidencia" min="1" max="1">
+            <goal id="registrar_incidencia" />
+            <goal id="reclutar_resolutor" />
+            <goal id="cerrar_incidencia" />
+        </mission>
+        <mission id="m_resolver_incidencia" min="0" max="1">
+            <goal id="resolver_incidencia" />
+        </mission>
+    </scheme>
+
 </functional-specification>
 
 <normative-specification>
-    <!--
-       setup of Moise properties (e.g. role compatibility) handling (regimented or not)
+    <!-- Normas del esquema operacion_explotacion -->
+    <norm id="n_inicio_ambiente"    type="obligation" role="supervisor_ambiental"  mission="m_inicio_ambiente" />
+    <norm id="n_inicio_recursos"    type="obligation" role="gestor_recursos"       mission="m_inicio_recursos" />
+    <norm id="n_inicio_coordinador" type="obligation" role="coord_incidencias"     mission="m_inicio_coordinador" />
+    <norm id="n_gestion_cultivos"   type="obligation" role="gestor_cultivos"       mission="m_gestion_cultivos" />
 
-       when value = "fail", the platform ensures that the property is not broken (the property is thus regiment)
-       when value = "prohibition", violations are produced when the property is not followed by the agents
-       when value = "ignore", no norm is produced 
+    <!-- Normas del esquema cosecha_parcela -->
+    <norm id="n_iniciar_cosecha"    type="obligation" role="gestor_cultivos"       mission="m_iniciar_cosecha" />
+    <norm id="n_proveer_recursos"   type="obligation" role="gestor_recursos"       mission="m_proveer_recursos" />
 
-       possible properties are defined in https://github.com/moise-lang/moise/blob/master/src/main/java/ora4mas/nopl/tools/os2nopl.java
-
-       some examples follow
-    -->
-    <!-- properties>
-        <property id="default_management"  value="fail" />
-        <property id="role_compatibility"  value="prohibition" />
-        <property id="mission_cardinality" value="prohibition" />
-    </properties-->
-
-    <!-- the norms of the application -->
-    <norm id="norm1" type="obligation" role="role2" mission="mission1"/>
+    <!-- Normas del esquema gestion_incidencia -->
+    <norm id="n_coordinar_inc"      type="obligation" role="coord_incidencias"     mission="m_coordinar_incidencia" />
+    <norm id="n_resolver_inc"       type="permission" role="resolutor_incidencias" mission="m_resolver_incidencia" />
 </normative-specification>
 
 </organisational-specification>

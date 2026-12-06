@@ -16,13 +16,27 @@ puede_resolver(problema_riego, _)    :- true.
 /* Plans */
 
 +!start : true
-    <- .df_register("incidencia(averia_maquinaria)");
+    <- .print("[GestorRecursos] Agente gestor_de_recursos iniciado, esperando metas organizacionales.").
+
+// ============================================================================
+// Planes organizacionales (MOISE / ORA4MAS)
+// ============================================================================
+
++!inicializar_recursos[scheme(S), source(self)]
+    <- .print("[GestorRecursos/Org] Ejecutando meta inicializar_recursos en esquema ", S);
+       .df_register("incidencia(averia_maquinaria)");
        .df_register("incidencia(falta_recursos)");
        .df_register("incidencia(mantenimiento)");
        .df_register("incidencia(problema_riego)");
        .print("[GestorRecursos] Iniciado y registrado en DF para incidencias de recursos y maquinaria.");
-       .wait(1500);
+       !!iniciar_subasta_inicial.
+
++!iniciar_subasta_inicial
+    <- .wait(1500);
        !subastar_tractor(sub_tractor_1).
+
++!reservar_recursos_cosecha[scheme(S), source(self)]
+    <- .print("[GestorRecursos/Org] Meta reservar_recursos_cosecha gestionada en esquema ", S).
 
 //SUBASTA INGLESA para asignacion del tractor
 +!subastar_tractor(SubastaId): tractor::status("operativa") & tractor::disponibles(D) & D > 0
