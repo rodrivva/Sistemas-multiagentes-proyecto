@@ -16,13 +16,27 @@ puede_resolver(problema_riego, _)    :- true.
 /* Plans */
 
 +!start : true
-    <- .df_register("incidencia(averia_maquinaria)");
+    <- .print("Agente gestor_de_recursos iniciado").
+
+// ============================================================================
+// Planes organización
+// ============================================================================
+
++!inicializar_recursos[scheme(S), source(self)]
+    <- .print("Ejecutando inicializar_recursos en esquema ", S);
+       .df_register("incidencia(averia_maquinaria)");
        .df_register("incidencia(falta_recursos)");
        .df_register("incidencia(mantenimiento)");
        .df_register("incidencia(problema_riego)");
-       .print("[GestorRecursos] Iniciado y registrado en DF para incidencias de recursos y maquinaria.");
-       .wait(1500);
+       .print("Iniciado y registrado en DF para incidencias de recursos y maquinaria.");
+       !!iniciar_subasta_inicial.
+
++!iniciar_subasta_inicial
+    <- .wait(1500);
        !subastar_tractor(sub_tractor_1).
+
++!reservar_recursos_cosecha[scheme(S), source(self)]
+    <- .print("reservar_recursos_cosecha cumplida en ", S).
 
 //SUBASTA INGLESA para asignacion del tractor
 +!subastar_tractor(SubastaId): tractor::status("operativa") & tractor::disponibles(D) & D > 0
