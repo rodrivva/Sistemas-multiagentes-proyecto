@@ -147,6 +147,26 @@ public class Parcela extends Artifact {
     getObsProperty("arable").updateValue(true);
   }
 
+  // Una reserva cubre el proceso completo. Se valida antes de preparar el suelo,
+  // de modo que otros agentes sólo observen el resultado final de arar y sembrar.
+  @OPERATION
+  public void prepararYSembrar(String cultivo) {
+    if (cultivo == null || cultivo.trim().isEmpty() || cultivo.equals("ninguno")) {
+      failed("Cultivo no válido");
+      return;
+    }
+    if (!getObsProperty("cultivable").booleanValue()) {
+      failed("La parcela no es cultivable");
+      return;
+    }
+    if (!getObsProperty("cultivo").stringValue().equals("ninguno")) {
+      failed("La parcela ya tiene cultivo");
+      return;
+    }
+    getObsProperty("arable").updateValue(true);
+    sembrar(cultivo);
+  }
+
   @OPERATION
   public void sembrar(String cultivo) {
     if (cultivo == null || cultivo.trim().isEmpty() || cultivo.equals("ninguno")) { failed("Cultivo no válido"); return; }

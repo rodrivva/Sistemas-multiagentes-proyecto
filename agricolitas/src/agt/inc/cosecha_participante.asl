@@ -34,7 +34,11 @@ unidades_cosecha(Tipo, 0) :- not Tipo::disponibles(_) & not Tipo::cantidad(_).
        }.
 
 // Un contenido ilegible puede carecer de Id propio. Se conserva el identificador del mensaje.
-+!kqml_received(ag_cultivo, request, _, MsgId)
+peticion_de_siembra(solicitud_siembra(_,_,_,_)).
+
+// Hecho por Chema: las peticiones de siembra tienen su propio receptor.
++!kqml_received(ag_cultivo, request, Contenido, MsgId)
+    : not peticion_de_siembra(Contenido)
     <- .send(ag_cultivo, not_understood, reserva_cosecha(MsgId, se_esperaba_solicitud_cosecha)).
 
 @guardar_respuesta_cosecha[atomic]

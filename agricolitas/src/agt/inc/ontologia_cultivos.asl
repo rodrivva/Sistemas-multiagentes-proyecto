@@ -26,3 +26,20 @@ condiciones_idoneas(C, T, P, V, L, H, S) :-
     & humedad_suelo_cultivo(C, Smin, Smax) & S >= Smin & S <= Smax
     & maximos_viento_lluvia(C, Vmax, Lmax) & V >= 0 & V <= Vmax
     & L >= 0 & L <= Lmax & P >= 980 & P <= 1040.
+
+// Hecho por Chema: lote base por cada km² o fracción, con cantidades enteras.
+// El arado y el tractor se liberan al cerrar; las semillas se consumen al sembrar.
+requisitos_siembra("maiz", [recurso(tractor,1),recurso(arado,1),recurso(semilla_maiz,1)]).
+requisitos_siembra("trigo", [recurso(tractor,1),recurso(arado,1),recurso(semilla_trigo,1)]).
+requisitos_siembra("cebada", [recurso(tractor,1),recurso(arado,1),recurso(semilla_cebada,1)]).
+
+// La superficie está en m². ceil se calcula con floor para reutilizar las
+// funciones aritméticas disponibles en Jason.
+lote_siembra(C, Area, Lista) :-
+    .number(Area) & Area > 0
+    & Unidades = 0 - math.floor(0 - Area / 1000000)
+    & Unidades <= 2147483647
+    & requisitos_siembra(C, Base) & escalar_siembra(Base, Unidades, Lista).
+escalar_siembra([], _, []).
+escalar_siembra([recurso(T,N)|Resto], U, [recurso(T,Cantidad)|Escalada]) :-
+    Cantidad = N * U & escalar_siembra(Resto, U, Escalada).

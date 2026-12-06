@@ -16,6 +16,8 @@
        lookupArtifact("parcela1", Parcela);
        lookupArtifact("riego1", Riego);
        linkArtifacts(Parcela, "riego-port", Riego);
+       // Revisa también las parcelas que ya estaban vacías al iniciar.
+       !!revisar_siembra;
        // Espera breve para que los agentes resolutores se registren en el DF
        .wait(1000);
        // --- Bloque de prueba del protocolo FIPA Recruiting ---
@@ -48,6 +50,7 @@
 
 { include("inc/subasta_inglesa_participante.asl") } //Para meterle toda la información de subasta_inglesa
 { include("inc/cosecha_iniciador.asl") }
+{ include("inc/siembra_iniciador.asl") }
 { include("inc/monitor_cultivos.asl") }
 { include("inc/fipa_recruiting_initiator.asl") }
 { include("$jacamo/templates/common-cartago.asl") }

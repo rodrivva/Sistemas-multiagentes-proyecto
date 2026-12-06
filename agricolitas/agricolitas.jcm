@@ -40,6 +40,12 @@ mas agricolitas {
     }
 
     agent ag_recursos: gestor_de_recursos.asl { // Guillermo
+      // Hecho por Chema: inventario y superficie para validar la siembra.
+      focus: parcela1::w.parcela1
+      focus: arado::w.arado1
+      focus: semilla_maiz::w.semilla_maiz
+      focus: semilla_trigo::w.semilla_trigo
+      focus: semilla_cebada::w.semilla_cebada
       focus: tractor::w.tractor1
       focus: remolque::w.remolque1
       focus: abonadora::w.abonadora1
@@ -60,6 +66,11 @@ mas agricolitas {
       artifact estacion: devices.EstacionMeteorologica()
       artifact riego1: devices.SistemaRiego("p1", "aspersion", 30.0, "06:00-08:00")
       artifact parcela1: devices.Parcela("p1", 5000.0)
+      // Hecho por Chema: existencias iniciales para arar y sembrar.
+      artifact arado1: maquinaria.Arado(0.0, 2, 3000.0)
+      artifact semilla_maiz: material.Semilla(10, "false")
+      artifact semilla_trigo: material.Semilla(10, "false")
+      artifact semilla_cebada: material.Semilla(10, "false")
       artifact tractor1: maquinaria.Tractor(150.0, 2, 5000.0)
       artifact remolque1: maquinaria.Remolque(0.0, 2, 3000.0)
       artifact abonadora1: maquinaria.Abonadora(0.0, 1, 3000.0)
