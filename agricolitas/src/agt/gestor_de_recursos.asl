@@ -1,6 +1,13 @@
-// Agent bob in project agricolitas
+// Agente Gestor de Recursos (Guillermo)
 
 /* Initial beliefs and rules */
+
+// Reglas de disponibilidad/medios para aceptar incidencias reclutadas
+// (Guillermo puede refinar estas reglas consultando propiedades observables de Maquinaria/Material)
+puede_resolver(averia_maquinaria, _) :- not ocupado_reparacion.
+puede_resolver(falta_recursos, _)    :- true.
+puede_resolver(mantenimiento, _)     :- true.
+puede_resolver(problema_riego, _)    :- true.
 
 /* Initial goals */
 
@@ -9,12 +16,65 @@
 /* Plans */
 
 +!start : true
-    <- .print("hello world.");
-       .date(Y,M,D); .time(H,Min,Sec,MilSec); // get current date & time
-       +started(Y,M,D,H,Min,Sec).             // add a new belief
+    <- .df_register("incidencia(averia_maquinaria)");
+       .df_register("incidencia(falta_recursos)");
+       .df_register("incidencia(mantenimiento)");
+       .df_register("incidencia(problema_riego)");
+       .print("[GestorRecursos] Iniciado y registrado en DF para incidencias de recursos y maquinaria.");
+       .wait(1500);
+       !subastar_tractor(sub_tractor_1).
 
+//SUBASTA INGLESA para asignacion del tractor
++!subastar_tractor(SubastaId): tractor::status("operativa") & tractor::disponibles(D) & D > 0
+    <- ?precio_inicial(PrecioInicial);
+       ?incremento_subasta(Incremento);
+       ?timeout_subasta(TimeoutMs);
+       .print("[GestorRecursos] Tractor disponible (", D, " uds). Lanzando subasta ", SubastaId, "...");
+       !iniciar_subasta(SubastaId, tractor1, PrecioInicial, Incremento, TimeoutMs).
+
++!subastar_tractor(SubastaId)
+    <- .print("[GestorRecursos] No se puede iniciar subasta ", SubastaId, ": tractor no disponible o en mantenimiento.").
+
++subasta_finalizada(SubastaId, tractor1, Ganador, PrecioFinal)
+    : Ganador \== ninguno
+    <- tractor::reservar;
+       ?tractor::disponibles(Restantes);
+       .print("[GestorRecursos] Subasta ", SubastaId, " cerrada: tractor1 reservado para ",
+              Ganador, " (precio=", PrecioFinal, "). Tractores disponibles ahora=", Restantes).
+
++subasta_finalizada(SubastaId, tractor1, ninguno, _)
+    <- .print("[GestorRecursos] Subasta ", SubastaId, " cerrada sin pujas (desierta).").
+
+// ============================================================================
+// Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
+// ============================================================================
+
++!ejecutar_resolucion(Id, averia_maquinaria, Detalles, Solicitante)
+    <- .print("[GestorRecursos] Resolviendo averia de maquinaria (", Id, "): ", Detalles);
+       // TODO (Guillermo): invocar mantenimiento/sustitucion en el artefacto de maquinaria correspondiente
+       .wait(400);
+       !finalizar_incidencia(Id, averia_maquinaria, Solicitante, maquinaria_reparada).
+
++!ejecutar_resolucion(Id, falta_recursos, Detalles, Solicitante)
+    <- .print("[GestorRecursos] Suministrando recursos faltantes (", Id, "): ", Detalles);
+       // TODO (Guillermo): reservar/asignar material o semillas disponibles
+       .wait(400);
+       !finalizar_incidencia(Id, falta_recursos, Solicitante, recursos_asignados).
+
++!ejecutar_resolucion(Id, mantenimiento, Detalles, Solicitante)
+    <- .print("[GestorRecursos] Ejecutando mantenimiento preventivo (", Id, "): ", Detalles);
+       // TODO (Guillermo): invocar hacerMantenimiento en el artefacto de maquinaria
+       .wait(400);
+       !finalizar_incidencia(Id, mantenimiento, Solicitante, mantenimiento_completado).
+
++!ejecutar_resolucion(Id, problema_riego, Detalles, Solicitante)
+    <- .print("[GestorRecursos] Revisando suministro/equipo de riego (", Id, "): ", Detalles);
+       .wait(400);
+       !finalizar_incidencia(Id, problema_riego, Solicitante, equipo_riego_revisado).
+
+{ include("inc/subasta_inglesa_iniciador.asl") }
+{ include("inc/cosecha_participante.asl") }
+{ include("inc/fipa_recruiting_participant.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
-
-// uncomment the include below to have an agent compliant with its organisation
-//{ include("$moise/asl/org-obedient.asl") }
+{ include("$moise/asl/org-obedient.asl") }

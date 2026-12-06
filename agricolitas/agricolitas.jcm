@@ -15,30 +15,59 @@
 mas agricolitas {
 
     agent bob: sample_agent.asl {
-      focus: w.c1 
+      focus: w.c1
     }
 
-    agent ag_cultivo: gestor_de_cultivos.asl{ //Chema
-      focus: w.c1 //Luego q cada uno con su agente lo vaya cambiando según los artefactos q lo toquen
-    }
- 
-    
-    agent ag_ambiente: supervisor_ambiental.asl{ //David
-      focus: w.c1 //Luego q cada uno con su agente lo vaya cambiando según los artefactos q lo toquen
+    agent ag_cultivo: gestor_de_cultivos.asl { // Chema
+      focus: monitor::w.monitor_cultivos
+      focus: parcela1::w.parcela1
+      beliefs: urgencia(65)
     }
 
     
-    agent ag_recursos: gestor_de_recursos.asl{ //Guillermo
-      focus: w.c1 //Luego q cada uno con su agente lo vaya cambiando según los artefactos q lo toquen
+    agent ag_cultivo2: gestor_de_cultivos.asl { // He hecho 3 para que pujen. 
+      focus: monitor::w.monitor_cultivos
+      focus: parcela1::w.parcela1
+      beliefs: urgencia(90)  
     }
 
     
-    agent ag_incidencias: coordinador_de_incidencias.asl{ //Rodrigo
-      focus: w.c1 //Luego q cada uno con su agente lo vaya cambiando según los artefactos q lo toquen
+    agent ag_cultivo3: gestor_de_cultivos.asl { // 
+      focus: monitor::w.monitor_cultivos
+      focus: parcela1::w.parcela1
+      beliefs: urgencia(95)  
+    }
+
+    agent ag_ambiente: supervisor_ambiental.asl { // David
+      focus: est:: w.estacion
+      focus: const:: w.const_amb
+    }
+
+    agent ag_recursos: gestor_de_recursos.asl { // Guillermo
+      focus: tractor::w.tractor1
+      focus: remolque::w.remolque1
+      focus: abonadora::w.abonadora1
+      focus: azada::w.azada1
+      beliefs: precio_inicial(30), incremento_subasta(15), timeout_subasta(2000) //Primero cuesta 30, pujan, sigue auymentando de 15 en 15 
+                                                                                //y cuando pasan 2 segundos sin nada, se elige ganador 
+    }
+
+    agent ag_incidencias: coordinador_de_incidencias.asl { // Rodrigo
+      focus: reg::w.registro_incidencias
     }
 
     workspace w {
-      artifact c1: example.Counter(3) 
+      artifact monitor_cultivos: gui.MonitorCultivos()
+      artifact c1: example.Counter(3)
+      artifact registro_incidencias: gui.RegistroIncidencias("Coordinador de Incidencias")
+      artifact const_amb: gui.ConstantesAmbientales()
+      artifact estacion: devices.EstacionMeteorologica()
+      artifact riego1: devices.SistemaRiego("p1", "aspersion", 30.0, "06:00-08:00")
+      artifact parcela1: devices.Parcela("p1", 5000.0)
+      artifact tractor1: maquinaria.Tractor(150.0, 2, 5000.0)
+      artifact remolque1: maquinaria.Remolque(0.0, 2, 3000.0)
+      artifact abonadora1: maquinaria.Abonadora(0.0, 1, 3000.0)
+      artifact azada1: material.Azada(10, "false")
     }
 
     organisation o: org.xml {
@@ -46,7 +75,5 @@ mas agricolitas {
         players: bob role1
       }
     }
-
-    
 
 }
