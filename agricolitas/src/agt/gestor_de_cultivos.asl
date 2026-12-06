@@ -24,11 +24,11 @@ mi_urgencia(_, _, 50) :- not urgencia(_). //X si alguna vez lo creo y no tiene u
        .df_register("postor_subasta"). //Nos registramos en páginas amarillas DF=Directory Facilitator
 
 // ============================================================================
-// Planes organizacionales (MOISE / ORA4MAS)
+// Planes organización
 // ============================================================================
 
 +!vincular_monitorizacion[scheme(S), source(self)]
-    <- .print("[GestorCultivos/Org] Ejecutando meta vincular_monitorizacion en esquema ", S);
+    <- .print("Ejecutando vincular_monitorizacion en esquema ", S);
        if (.my_name(ag_cultivo)) {
            ?joined(w, WId);
            lookupArtifact("parcela1", Parcela)[wid(WId)];
@@ -38,7 +38,7 @@ mi_urgencia(_, _, 50) :- not urgencia(_). //X si alguna vez lo creo y no tiene u
        }.
 
 +!supervisar_ciclo_cultivo[scheme(S), source(self)]
-    <- .print("[GestorCultivos/Org] Ejecutando meta supervisar_ciclo_cultivo en esquema ", S);
+    <- .print("Ejecutando supervisar_ciclo_cultivo en esquema ", S);
        if (.my_name(ag_cultivo)) {
            !evaluar_parcelas;
            !!probar_incidencias
@@ -53,7 +53,7 @@ mi_urgencia(_, _, 50) :- not urgencia(_). //X si alguna vez lo creo y no tiene u
        .wait(1000);
        !notificar_incidencia(inc_3, incidencia_desconocida, detalles(parcela1, sin_proveedor)).
 
-// Instanciacion dinamica del esquema cosecha_parcela al iniciar una solicitud de cosecha
+// Esquema dinamico cosecha_parcela al iniciar solicitud de cosecha
 +solicitud_pendiente(cosecha(N), Parcela, _Cultivo, _Requisitos)
     : group(expl1, explotacion, GrId) & joined(o, OrgWId)
     <- .concat("sch_cosecha_", N, SchStr);
@@ -61,13 +61,13 @@ mi_urgencia(_, _, 50) :- not urgencia(_). //X si alguna vez lo creo y no tiene u
        createScheme(SchName, cosecha_parcela, SchId)[wid(OrgWId)];
        focus(SchId)[wid(OrgWId)];
        addScheme(SchName)[artifact_id(GrId)];
-       .print("[GestorCultivos/Org] Esquema dinamico ", SchName, " creado para ", Parcela).
+       .print("Esquema dinamico ", SchName, " creado para ", Parcela).
 
 +!solicitar_recursos_cosecha[scheme(S), source(self)]
-    <- .print("[GestorCultivos/Org] Meta solicitar_recursos_cosecha cumplida en esquema ", S).
+    <- .print("solicitar_recursos_cosecha cumplida en ", S).
 
 +!cosechar_parcela[scheme(S), source(self)]
-    <- .print("[GestorCultivos/Org] Meta cosechar_parcela cumplida en esquema ", S).
+    <- .print("cosechar_parcela cumplida en ", S).
 
 // ============================================================================
 // Reacciones a los resultados del protocolo FIPA Recruiting
@@ -76,7 +76,7 @@ mi_urgencia(_, _, 50) :- not urgencia(_). //X si alguna vez lo creo y no tiene u
 +!suscribir_meteorologia : play(AgAmb, supervisor_ambiental, _)
     <- .df_subscribe("meteorologia");
        .send(AgAmb, subscribe, meteorologia);
-       .print("[GestorCultivos] se ha suscrito en el canal de meteorologia con ", AgAmb).
+       .print("Suscrito al canal de meteorologia con ", AgAmb).
 
 +!suscribir_meteorologia
     <- .df_subscribe("meteorologia");

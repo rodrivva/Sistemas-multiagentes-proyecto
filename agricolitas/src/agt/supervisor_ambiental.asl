@@ -17,14 +17,14 @@ puede_resolver(problema_riego, _)       :- true.
 /* Plans */
 
 +!start : true
-    <- .print("[SupervisorAmbiental] Agente supervisor_ambiental iniciado, esperando metas organizacionales.").
+    <- .print("Agente supervisor_ambiental iniciado").
 
 // ============================================================================
-// Planes organizacionales (MOISE / ORA4MAS)
+// Planes organización
 // ============================================================================
 
 +!inicializar_ambiente[scheme(S), source(self)]
-    <- .print("[SupervisorAmbiental/Org] Ejecutando meta inicializar_ambiente en esquema ", S);
+    <- .print("Ejecutando inicializar_ambiente en esquema ", S);
        !registrar_incidencias;
        !iniciar_meteorologia;
        !registrar_meteorologia.

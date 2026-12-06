@@ -9,7 +9,7 @@
 //      o !fallar_incidencia(Id, Tipo, Solicitante, Motivo).
 
 // ============================================================================
-// Integracion organizacional (MOISE / ORA4MAS - permiso m_resolver_incidencia)
+// Planes organización
 // ============================================================================
 
 +permission(Ag, _Norm, committed(Ag, m_resolver_incidencia, Scheme), _Deadline)[workspace(_, W)]
@@ -22,20 +22,20 @@
       & tarea_incidencia_org(Scheme, _Id, _Tipo, _Detalles, _Solicitante)
       & not comprometido_incidencia(Scheme)
     <- +comprometido_incidencia(Scheme);
-       .print("[FIPA-Recruiting/Org] Aceptando permiso m_resolver_incidencia en ", Scheme);
+       .print("Aceptando permiso m_resolver_incidencia en ", Scheme);
        commitMission(m_resolver_incidencia)[artifact_name(Scheme), wid(W)].
 +!intentar_comprometer_incidencia(_).
 
 +!resolver_incidencia[scheme(Scheme)]
     : tarea_incidencia_org(Scheme, Id, Tipo, Detalles, Solicitante)
     <- -tarea_incidencia_org(Scheme, Id, Tipo, Detalles, Solicitante);
-       .print("[FIPA-Recruiting/Org] Ejecutando meta resolver_incidencia en ", Scheme, " para ", Id);
+       .print("Ejecutando resolver_incidencia en ", Scheme, " para ", Id);
        !ejecutar_resolucion(Id, Tipo, Detalles, Solicitante).
 
 // Recepcion de REQUEST desde el Recruiter: el agente dispone de medios -> AGREE
 +!kqml_received(Recruiter, request, resolver(Id, Tipo, Detalles, Solicitante), _MsgId)
     : puede_resolver(Tipo, Detalles) & group(expl1, _, _)
-    <- .print("[FIPA-Recruiting/Participant] Acepto resolver incidencia ", Id, " (", Tipo, ") solicitada por ", Solicitante, ".");
+    <- .print("Acepto resolver incidencia ", Id, " (", Tipo, ") solicitada por ", Solicitante, ".");
        +reclutador_de(Id, Recruiter);
        .term2string(Id, IdStr);
        .concat("sch_", IdStr, SchStr);

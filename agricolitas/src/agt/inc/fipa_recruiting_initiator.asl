@@ -11,7 +11,7 @@
 
 +!notificar_incidencia(Id, Tipo, Detalles) : play(Coord, coord_incidencias, _)
     <- .my_name(Yo);
-       .print("[FIPA-Recruiting/Initiator] Enviando proxy de incidencia ", Id, " (", Tipo, ") a ", Coord, ".");
+       .print("Enviando proxy de incidencia ", Id, " (", Tipo, ") a ", Coord, ".");
        .send(Coord, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Yo), max_agentes(1))).
 
 +!notificar_incidencia(Id, Tipo, Detalles)

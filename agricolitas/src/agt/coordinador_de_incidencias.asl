@@ -20,31 +20,31 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 /* Plans */
 
 +!start : true
-    <- .print("[Coordinador] Agente coordinador_de_incidencias iniciado, esperando metas organizacionales.").
+    <- .print("Agente coordinador_de_incidencias iniciado").
 
 // ============================================================================
-// Planes organizacionales (MOISE / ORA4MAS)
+// Planes organización 
 // ============================================================================
 
 +!inicializar_coordinador[scheme(S), source(self)]
-    <- .print("[Coordinador/Org] Ejecutando meta inicializar_coordinador en esquema ", S);
+    <- .print("Ejecutando inicializar_coordinador en esquema ", S);
        .df_register("coordinador_incidencias");
-       .print("[Coordinador] Agente coordinador_de_incidencias iniciado y registrado en DF.");
-       reg::logEvento("Coordinador de incidencias iniciado (FIPA Recruiting + MOISE listo).").
+       .print("Agente coordinador_de_incidencias iniciado y registrado en DF.");
+       reg::logEvento("Coordinador de incidencias iniciado.").
 
 +!registrar_incidencia[scheme(SchName), source(self)]
     : incidencia_de_esquema(SchName, Id)
-    <- .print("[Coordinador/Org] Meta registrar_incidencia cumplida en ", SchName, " para ", Id).
+    <- .print("registrar_incidencia cumplida en ", SchName, " para ", Id).
 
 +!reclutar_resolutor[scheme(SchName), source(self)]
     : incidencia_de_esquema(SchName, Id)
       & incidencia(Id, Solicitante, Tipo, Detalles, _, _, _)
-    <- .print("[Coordinador/Org] Ejecutando meta reclutar_resolutor en ", SchName, " para ", Id);
+    <- .print("Ejecutando reclutar_resolutor en ", SchName, " para ", Id);
        !!reclutar(Id, Solicitante, Tipo, Detalles).
 
 +!cerrar_incidencia[scheme(SchName), source(self)]
     : incidencia_de_esquema(SchName, Id)
-    <- .print("[Coordinador/Org] Meta cerrar_incidencia cumplida en ", SchName, " para ", Id);
+    <- .print("cerrar_incidencia cumplida en ", SchName, " para ", Id);
        -esquema_incidencia(Id, SchName);
        -incidencia_de_esquema(SchName, Id).
 
@@ -55,7 +55,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
        -esquema_incidencia(Id, SchName);
        -incidencia_de_esquema(SchName, Id);
        destroy[artifact_id(SchId)];
-       .print("[Coordinador/Org] Esquema fallido ", SchName, " cerrado y destruido.").
+       .print("Esquema fallido ", SchName, " cerrado y destruido.").
 +!retirar_esquema_incidencia(_).
 
 // ============================================================================
@@ -65,7 +65,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 @recibir_proxy_valido[atomic]
 +!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
     : not incidencia(Id, _, _, _, _, _, _) & group(expl1, explotacion, GrId) & joined(o, OrgWId)
-    <- .print("[Coordinador] PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
+    <- .print("PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
        +incidencia(Id, Solicitante, Tipo, Detalles, buscando, ninguno, []);
        .term2string(Detalles, DetallesStr);
        reg::registrarIncidencia(Id, Solicitante, Tipo, DetallesStr);
@@ -78,12 +78,12 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
        createScheme(SchName, gestion_incidencia, SchId)[wid(OrgWId)];
        focus(SchId)[wid(OrgWId)];
        addScheme(SchName)[artifact_id(GrId)];
-       .print("[Coordinador/Org] Esquema dinamico ", SchName, " creado para ", Id).
+       .print("Esquema dinamico ", SchName, " creado para ", Id).
 
 @recibir_proxy_valido_sin_org[atomic]
 +!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
     : not incidencia(Id, _, _, _, _, _, _)
-    <- .print("[Coordinador] PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
+    <- .print("PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
        +incidencia(Id, Solicitante, Tipo, Detalles, buscando, ninguno, []);
        .term2string(Detalles, DetallesStr);
        reg::registrarIncidencia(Id, Solicitante, Tipo, DetallesStr);
@@ -93,14 +93,14 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 @recibir_proxy_duplicado[atomic]
 +!kqml_received(Sender, proxy, proxy(incidencia(_Tipo), resolver(Id, _T, _Detalles, _Solicitante), _Cond), _MsgId)
     : incidencia(Id, _, _, _, _, _, _)
-    <- .print("[Coordinador] PROXY rechazado: incidencia duplicada ", Id);
+    <- .print("PROXY rechazado: incidencia duplicada ", Id);
        .concat("PROXY rechazado (duplicada): ", Id, Msg);
        reg::logEvento(Msg);
        .send(Sender, refuse, motivo(Id, incidencia_duplicada)).
 
 @recibir_proxy_invalido[atomic]
 +!kqml_received(Sender, proxy, Contenido, _MsgId)
-    <- .print("[Coordinador] PROXY rechazado por formato invalido de ", Sender, ": ", Contenido);
+    <- .print("PROXY rechazado por formato invalido de ", Sender, ": ", Contenido);
        .term2string(Contenido, ContStr);
        .concat("PROXY rechazado (formato invalido) de ", Sender, ": ", ContStr, Msg);
        reg::logEvento(Msg);
@@ -115,7 +115,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
        .df_search(Servicio, TodosCandidatos);
        .my_name(Yo);
        ?filtrar_candidatos(TodosCandidatos, Solicitante, Yo, Candidatos);
-       .print("[Coordinador] Busqueda DF para '", Servicio, "' -> candidatos=", Candidatos);
+       .print("Busqueda DF para '", Servicio, "' -> candidatos=", Candidatos);
        .term2string(Candidatos, CandStr);
        .concat("DF search '", Servicio, "' para [", Id, "] -> ", CandStr, Msg);
        reg::logEvento(Msg);
@@ -124,7 +124,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 // Sin agentes capaces -> failure-no-match
 @sin_candidatos[atomic]
 +!asignar_o_fallar(Id, Solicitante, Tipo, Detalles, [])
-    <- .print("[Coordinador] Sin candidatos capaces para ", Id, " (", Tipo, "). Enviando failure(no_match).");
+    <- .print("Sin candidatos capaces para ", Id, " (", Tipo, "). Enviando failure(no_match).");
        -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
        +incidencia(Id, Solicitante, Tipo, Detalles, fallida, ninguno, []);
        reg::marcarFallida(Id, "no_match: sin agentes capaces en DF");
@@ -134,7 +134,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 // Hay candidatos -> reclutar al primero y guardar el resto para fallback
 @reclutar_primero[atomic]
 +!asignar_o_fallar(Id, Solicitante, Tipo, Detalles, [Candidato | Resto])
-    <- .print("[Coordinador] Enviando REQUEST de reclutamiento a ", Candidato, " para ", Id, " (fallback=", Resto, ").");
+    <- .print("Enviando REQUEST de reclutamiento a ", Candidato, " para ", Id, " (fallback=", Resto, ").");
        -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
        +incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Candidato, Resto);
        .concat("Reclutando a ", Candidato, " para [", Id, "]...", Msg);
@@ -149,7 +149,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 @candidato_acepta[atomic]
 +!kqml_received(Reclutado, agree, incidencia_aceptada(Id), _MsgId)
     : incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Reclutado, Resto)
-    <- .print("[Coordinador] ", Reclutado, " acepto ", Id, ". Informando proxy_done a ", Solicitante, ".");
+    <- .print(" ", Reclutado, " acepto ", Id, ". Informando proxy_done a ", Solicitante, ".");
        -incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Reclutado, Resto);
        +incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto);
        reg::asignarIncidencia(Id, Reclutado);
@@ -159,7 +159,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 @candidato_rechaza[atomic]
 +!kqml_received(Candidato, refuse, incidencia_rechazada(Id, Motivo), _MsgId)
     : incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Candidato, Resto)
-    <- .print("[Coordinador] ", Candidato, " rechazo ", Id, " (", Motivo, "). Probando fallback: ", Resto);
+    <- .print(" ", Candidato, " rechazo ", Id, " (", Motivo, "). Probando fallback: ", Resto);
        .concat(Candidato, " rechazo [", Id, "] (", Motivo, "). Probando siguiente candidato...", Msg);
        reg::logEvento(Msg);
        !intentar_siguiente_candidato(Id, Solicitante, Tipo, Detalles, Resto).
@@ -167,7 +167,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 // No quedan mas candidatos -> failure-proxy
 @fallback_agotado[atomic]
 +!intentar_siguiente_candidato(Id, Solicitante, Tipo, Detalles, [])
-    <- .print("[Coordinador] Todos los candidatos rechazaron ", Id, ". Enviando failure(proxy_failed).");
+    <- .print(" Todos los candidatos rechazaron ", Id, ". Enviando failure(proxy_failed).");
        -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
        +incidencia(Id, Solicitante, Tipo, Detalles, fallida, ninguno, []);
        reg::marcarFallida(Id, "proxy_failed: todos los candidatos rechazaron");
@@ -177,7 +177,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 // Reclutar al siguiente candidato disponible
 @fallback_siguiente[atomic]
 +!intentar_siguiente_candidato(Id, Solicitante, Tipo, Detalles, [Siguiente | Resto])
-    <- .print("[Coordinador] Reintentando reclutamiento de ", Id, " con ", Siguiente, ".");
+    <- .print("Reintentando reclutamiento de ", Id, " con ", Siguiente, ".");
        -incidencia(Id, Solicitante, Tipo, Detalles, _, _, _);
        +incidencia(Id, Solicitante, Tipo, Detalles, esperando_respuesta, Siguiente, Resto);
        .concat("Fallback: reclutando a ", Siguiente, " para [", Id, "]...", Msg);
@@ -191,7 +191,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 @cerrar_incidencia_ok[atomic]
 +!kqml_received(Reclutado, inform, incidencia_cerrada(Id, Resultado), _MsgId)
     : incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto)
-    <- .print("[Coordinador] Incidencia ", Id, " cerrada por ", Reclutado, " con resultado: ", Resultado);
+    <- .print("Incidencia ", Id, " cerrada por ", Reclutado, " con resultado: ", Resultado);
        -incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto);
        +incidencia(Id, Solicitante, Tipo, Detalles, resuelta, Reclutado, []);
        .term2string(Resultado, ResStr);
@@ -200,7 +200,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
 @cerrar_incidencia_fallo[atomic]
 +!kqml_received(Reclutado, failure, incidencia_fallida_ejecucion(Id, Motivo), _MsgId)
     : incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto)
-    <- .print("[Coordinador] Incidencia ", Id, " fallo durante ejecucion en ", Reclutado, ": ", Motivo);
+    <- .print("Incidencia ", Id, " fallo durante ejecucion en ", Reclutado, ": ", Motivo);
        -incidencia(Id, Solicitante, Tipo, Detalles, asignada, Reclutado, Resto);
        +incidencia(Id, Solicitante, Tipo, Detalles, fallida, Reclutado, []);
        .term2string(Motivo, MotivoStr);
