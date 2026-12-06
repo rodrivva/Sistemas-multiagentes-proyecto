@@ -1,6 +1,4 @@
 // Agente Gestor de Recursos (Guillermo)
-// Integrado como Participant (agente reclutable) del protocolo FIPA Recruiting.
-// Expone sus capacidades de resolucion en el Directory Facilitator (DF).
 
 /* Initial beliefs and rules */
 
@@ -18,11 +16,48 @@ puede_resolver(problema_riego, _)    :- true.
 /* Plans */
 
 +!start : true
-    <- .df_register("incidencia(averia_maquinaria)");
+    <- .print("Agente gestor_de_recursos iniciado").
+
+// ============================================================================
+// Planes organización
+// ============================================================================
+
++!inicializar_recursos[scheme(S), source(self)]
+    <- .print("Ejecutando inicializar_recursos en esquema ", S);
+       .df_register("incidencia(averia_maquinaria)");
        .df_register("incidencia(falta_recursos)");
        .df_register("incidencia(mantenimiento)");
        .df_register("incidencia(problema_riego)");
-       .print("[GestorRecursos] Iniciado y registrado en DF para incidencias de recursos y maquinaria.").
+       .print("Iniciado y registrado en DF para incidencias de recursos y maquinaria.");
+       !!iniciar_subasta_inicial.
+
++!iniciar_subasta_inicial
+    <- .wait(1500);
+       !subastar_tractor(sub_tractor_1).
+
++!reservar_recursos_cosecha[scheme(S), source(self)]
+    <- .print("reservar_recursos_cosecha cumplida en ", S).
+
+//SUBASTA INGLESA para asignacion del tractor
++!subastar_tractor(SubastaId): tractor::status("operativa") & tractor::disponibles(D) & D > 0
+    <- ?precio_inicial(PrecioInicial);
+       ?incremento_subasta(Incremento);
+       ?timeout_subasta(TimeoutMs);
+       .print("[GestorRecursos] Tractor disponible (", D, " uds). Lanzando subasta ", SubastaId, "...");
+       !iniciar_subasta(SubastaId, tractor1, PrecioInicial, Incremento, TimeoutMs).
+
++!subastar_tractor(SubastaId)
+    <- .print("[GestorRecursos] No se puede iniciar subasta ", SubastaId, ": tractor no disponible o en mantenimiento.").
+
++subasta_finalizada(SubastaId, tractor1, Ganador, PrecioFinal)
+    : Ganador \== ninguno
+    <- tractor::reservar;
+       ?tractor::disponibles(Restantes);
+       .print("[GestorRecursos] Subasta ", SubastaId, " cerrada: tractor1 reservado para ",
+              Ganador, " (precio=", PrecioFinal, "). Tractores disponibles ahora=", Restantes).
+
++subasta_finalizada(SubastaId, tractor1, ninguno, _)
+    <- .print("[GestorRecursos] Subasta ", SubastaId, " cerrada sin pujas (desierta).").
 
 // ============================================================================
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
@@ -51,6 +86,7 @@ puede_resolver(problema_riego, _)    :- true.
        .wait(400);
        !finalizar_incidencia(Id, problema_riego, Solicitante, equipo_riego_revisado).
 
+{ include("inc/subasta_inglesa_iniciador.asl") }
 { include("inc/cosecha_participante.asl") }
 { include("inc/fipa_recruiting_participant.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
