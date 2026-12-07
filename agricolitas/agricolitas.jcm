@@ -46,6 +46,8 @@ mas agricolitas {
       focus: semilla_maiz::w.semilla_maiz
       focus: semilla_trigo::w.semilla_trigo
       focus: semilla_cebada::w.semilla_cebada
+      // Hecho por Chema: inventario de cosechadoras para la recolección.
+      focus: cosechadora::w.cosechadora1
       focus: tractor::w.tractor1
       focus: remolque::w.remolque1
       focus: abonadora::w.abonadora1
@@ -71,6 +73,8 @@ mas agricolitas {
       artifact semilla_maiz: material.Semilla(10, "false")
       artifact semilla_trigo: material.Semilla(10, "false")
       artifact semilla_cebada: material.Semilla(10, "false")
+      // Hecho por Chema: dos cosechadoras, un lote por cada 10 000 m².
+      artifact cosechadora1: maquinaria.Cosechadora(150.0, 2, 3000.0)
       artifact tractor1: maquinaria.Tractor(150.0, 2, 5000.0)
       artifact remolque1: maquinaria.Remolque(0.0, 2, 3000.0)
       artifact abonadora1: maquinaria.Abonadora(0.0, 1, 3000.0)

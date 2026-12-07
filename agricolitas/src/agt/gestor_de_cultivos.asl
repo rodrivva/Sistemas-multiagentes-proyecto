@@ -35,9 +35,10 @@
            !!probar_incidencias
        }.
 
-// Revisar las parcelas con los planes existentes al habilitar el ciclo organizativo.
+// Hecho por Chema: recuperar también parcelas ya maduras al iniciar la supervisión.
 +!evaluar_parcelas
-    <- !revisar_siembra;
+    <- !revisar_cosecha;
+       !revisar_siembra;
        for (P::id(_)) { !evaluar_riego(P) }.
 
 // La vinculación ya se realizó en el objetivo organizativo anterior.

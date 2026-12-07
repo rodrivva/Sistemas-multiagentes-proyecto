@@ -19,10 +19,11 @@
        }.
 +!refrescar_parcela(_).
 
+// Hecho por Chema: registrar la solicitud explícitamente antes de recibir respuestas.
 // La traza observa las decisiones del iniciador. Las operaciones de pantalla se
 // ejecutan en intenciones separadas de la reserva y de la cosecha.
 @mostrar_peticion[atomic]
-+solicitud_pendiente(Id, Parcela, Cultivo, Requisitos)
++!mostrar_solicitud_cosecha(Id, Parcela, Cultivo, Requisitos)
     <- .term2string(Id, Clave);
        .term2string(Parcela, ClaveParcela);
        .term2string(Requisitos, Pedidos);
@@ -63,3 +64,14 @@
        monitor::actualizarSolicitud(Clave, Estado, Detalle);
        .concat(Respuesta, " ← ag_recursos: ", Detalle, Mensaje);
        monitor::registrarEvento(Clave, Mensaje).
+
+// Hecho por Chema: mostrar las esperas y el cierre de la reserva de recolección.
++cosecha_estado(Id,esperando)
+    <- .term2string(Id,Clave);
+       monitor::actualizarSolicitud(Clave,"Esperando recursos","Reintento en cinco segundos").
++cosecha_estado(Id,cerrando)
+    <- .term2string(Id,Clave);
+       monitor::actualizarSolicitud(Clave,"Devolución pendiente","Esperando cierre de Recursos").
++cosecha_estado(Id,devolviendo)
+    <- .term2string(Id,Clave);
+       monitor::actualizarSolicitud(Clave,"Devolución pendiente","Compensando reserva fallida").

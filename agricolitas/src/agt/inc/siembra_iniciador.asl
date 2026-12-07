@@ -10,10 +10,10 @@ parcela_sembrable(P) :- P::cultivo("ninguno") & P::cultivable(true) & P::area(A)
 +!revisar_siembra
     <- for (P::cultivo("ninguno")) { !intentar_siembra(P) }.
 
-// Un único registro por parcela impide dos solicitudes simultáneas.
+// Hecho por Chema: la siembra espera también la devolución del lote de cosecha.
 @abrir_siembra[atomic]
 +!intentar_siembra(P)
-    : parcela_sembrable(P) & not siembra_activa(P,_)
+    : parcela_sembrable(P) & not siembra_activa(P,_) & not cosecha_activa(P,_)
     <- if (not cultivo_elegido(P,_)) {
            .random(Azar);
            Indice = math.floor(Azar * 3);

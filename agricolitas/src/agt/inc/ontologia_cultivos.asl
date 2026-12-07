@@ -43,3 +43,13 @@ lote_siembra(C, Area, Lista) :-
 escalar_siembra([], _, []).
 escalar_siembra([recurso(T,N)|Resto], U, [recurso(T,Cantidad)|Escalada]) :-
     Cantidad = N * U & escalar_siembra(Resto, U, Escalada).
+
+// Hecho por Chema: cada lote de cosecha cubre 10 000 m² o fracción.
+requisitos_cosecha("maiz", [recurso(cosechadora,1),recurso(tractor,1),recurso(remolque,1)]).
+requisitos_cosecha("trigo", [recurso(cosechadora,1),recurso(tractor,1),recurso(remolque,1)]).
+requisitos_cosecha("cebada", [recurso(cosechadora,1),recurso(tractor,1),recurso(remolque,1)]).
+lote_cosecha(C, Area, Lista) :-
+    .number(Area) & Area > 0
+    & Unidades = 0 - math.floor(0 - Area / 10000)
+    & Unidades > 0 & Unidades <= 2147483647
+    & requisitos_cosecha(C, Base) & escalar_siembra(Base, Unidades, Lista).
