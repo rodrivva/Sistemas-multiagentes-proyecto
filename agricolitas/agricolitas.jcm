@@ -14,9 +14,9 @@
 
 mas agricolitas {
 
-    agent bob: sample_agent.asl {
-      focus: w.c1
-    }
+    // agent bob: sample_agent.asl {
+    //   focus: w.c1
+    // }
 
     agent ag_cultivo: gestor_de_cultivos.asl { // Chema
       focus: monitor::w.monitor_cultivos
@@ -60,7 +60,7 @@ mas agricolitas {
 
     workspace w {
       artifact monitor_cultivos: gui.MonitorCultivos()
-      artifact c1: example.Counter(3)
+      // artifact c1: example.Counter(3)
       artifact registro_incidencias: gui.RegistroIncidencias("Coordinador de Incidencias")
       artifact const_amb: gui.ConstantesAmbientales()
       artifact estacion: devices.EstacionMeteorologica()
@@ -78,9 +78,16 @@ mas agricolitas {
     }
 
     organisation o: org.xml {
-      group g1 : group1 {
-        players: bob role1
+      group expl1 : explotacion {
+        players: ag_cultivo gestor_cultivos,
+                 ag_cultivo2 gestor_cultivos,
+                 ag_cultivo3 gestor_cultivos,
+                 ag_ambiente supervisor_ambiental,
+                 ag_recursos gestor_recursos,
+                 ag_incidencias coord_incidencias
+        responsible-for: op_expl1
       }
+      scheme op_expl1: operacion_explotacion
     }
 
 }
