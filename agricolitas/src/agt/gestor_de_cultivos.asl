@@ -11,7 +11,7 @@
 
 +!start : true
     <- .print("[GestorCultivos] Agente gestor_de_cultivos iniciado.");
-    .df_register("postor_subasta"); //Nos registramos en páginas amarillas DF=Directory Facilitator
+       .df_register("postor_subasta"). // Registro en el Directory Facilitator.
 
 
 // ============================================================================
@@ -35,27 +35,21 @@
            !!probar_incidencias
        }.
 
+// Revisar las parcelas con los planes existentes al habilitar el ciclo organizativo.
++!evaluar_parcelas
+    <- !revisar_siembra;
+       for (P::id(_)) { !evaluar_riego(P) }.
+
+// La vinculación ya se realizó en el objetivo organizativo anterior.
 +!probar_incidencias
-    <- // --- Bloque de prueba del protocolo FIPA Recruiting
-
-
-    //Así todos agentes se registran como postores
-    if(.my_name(ag_cultivo)){ //Para que no de problemas pq hay 3 agentes cultivo y si no está, se lanzarían todos y movidas en q no quiero meterme
-       lookupArtifact("parcela1", Parcela);
-       lookupArtifact("riego1", Riego);
-       linkArtifacts(Parcela, "riego-port", Riego);
-       // Espera breve para que los agentes resolutores se registren en el DF
-
-       // Revisa también las parcelas que ya estaban vacías al iniciar.
-       !!revisar_siembra;
-       .wait(1000);
-       // --- Bloque de prueba del protocolo FIPA Recruiting ---
-       // (Chema puede sustituir estas llamadas por los disparadores reales al arar/sembrar/regar)
-       !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
-       .wait(1000);
-       !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
-       .wait(1000);
-              !notificar_incidencia(inc_3, incidencia_desconocida, detalles(parcela1, sin_proveedor)).
+    <- if (.my_name(ag_cultivo)) {
+           .wait(1000);
+           !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
+           .wait(1000);
+           !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
+           .wait(1000);
+           !notificar_incidencia(inc_3, incidencia_desconocida, detalles(parcela1, sin_proveedor))
+       }.
 
 // Esquema dinamico cosecha_parcela al iniciar solicitud de cosecha
 +solicitud_pendiente(cosecha(N), Parcela, _Cultivo, _Requisitos)
