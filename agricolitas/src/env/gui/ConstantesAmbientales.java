@@ -77,7 +77,7 @@ public class ConstantesAmbientales extends Artifact{
         defineObsProperty("presion", 1013.0);
         defineObsProperty("viento", 10.0);
         defineObsProperty("lluvia", 0.0);
-        defineObsProperty("humedad", 50.0);
+        defineObsProperty("humedad", 60.0);
 
     }
 

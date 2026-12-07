@@ -11,6 +11,33 @@ import cartago.OpFeedbackParam;
 
 public class EstacionMeteorologica extends Artifact {
   private static final double PROBABILIDAD_LLUVIA = 0.01;
+  private static final int[] EPISODIO_LLUVIA = {1, 2, 1, 0};
+  private int faseLluvia = EPISODIO_LLUVIA.length;
+  private final Sensor temperatura = new Sensor(18, 26, 20, -1);
+  private final Sensor presion = new Sensor(1000, 1025, 1013, -1);
+  private final Sensor viento = new Sensor(5, 20, 10, 1);
+  private final Sensor humedad = new Sensor(55, 70, 60, 1);
+
+  // Cada sensor conserva su posición y sentido mientras la estación está apagada.
+  private static final class Sensor {
+    final int minimo, maximo;
+    int valor, sentido;
+
+    Sensor(int minimo, int maximo, int valor, int sentido) {
+      this.minimo = minimo;
+      this.maximo = maximo;
+      this.valor = valor;
+      this.sentido = sentido;
+    }
+
+    int avanzar() {
+      if (valor == minimo) sentido = 1;
+      if (valor == maximo) sentido = -1;
+      valor += sentido;
+      return valor;
+    }
+  }
+
   private long numeroMuestra;
   private final Random rnd = new Random();
   private long sesion;
@@ -19,12 +46,13 @@ public class EstacionMeteorologica extends Artifact {
   public void init() {
     defineObsProperty("estado_estacion", sesion, "inactiva");
     defineObsProperty("status", "inactiva");   
-    defineObsProperty("temperatura", 20.0);    
-    defineObsProperty("presion", 1013.0);      
-    defineObsProperty("viento", 10.0);         
-    defineObsProperty("lluvia", 0.0);          
-    defineObsProperty("humedad", 50.0);
-    defineObsProperty("medicion", 20, 1013.0, 10.0, 0.0, 50);        
+    defineObsProperty("temperatura", (double) temperatura.valor);
+    defineObsProperty("presion", (double) presion.valor);
+    defineObsProperty("viento", (double) viento.valor);
+    defineObsProperty("lluvia", 0.0);
+    defineObsProperty("humedad", (double) humedad.valor);
+    defineObsProperty("medicion", temperatura.valor, (double) presion.valor,
+        (double) viento.valor, 0.0, humedad.valor);
   }
 
   @OPERATION
@@ -85,14 +113,21 @@ public class EstacionMeteorologica extends Artifact {
     }
   }
 
-    // Cada sensor genera un numero aleatorio dentro de su rango
+  // Sólo se sortea el inicio del episodio durante un intervalo seco.
+  private int siguienteLluvia() {
+    if (faseLluvia == EPISODIO_LLUVIA.length) {
+      if (rnd.nextDouble() >= PROBABILIDAD_LLUVIA) return 0;
+      faseLluvia = 0;
+    }
+    return EPISODIO_LLUVIA[faseLluvia++];
+  }
+
   private void medir() {
-    int t = -10 + rnd.nextInt(51);          // -10 a 40 ºC
-    int p = 980 + rnd.nextInt(61);    // 980 a 1040 hPa
-    int v = rnd.nextInt(101);         // 0 a 100 km/h
-    // Primero se decide si llueve y después cuánto aporta este intervalo.
-    int ll = rnd.nextDouble() < PROBABILIDAD_LLUVIA ? 1 + rnd.nextInt(50) : 0;
-    int h = rnd.nextInt(101);         // 0 a 100 %
+    int t = temperatura.avanzar();
+    int p = presion.avanzar();
+    int v = viento.avanzar();
+    int ll = siguienteLluvia();
+    int h = humedad.avanzar();
 
     lluviaAcumulada += ll;
     if (hasObsProperty("muestra_clima")) {
