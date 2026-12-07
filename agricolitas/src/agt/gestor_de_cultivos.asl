@@ -52,6 +52,7 @@
 { include("inc/cosecha_iniciador.asl") }
 { include("inc/siembra_iniciador.asl") }
 { include("inc/monitor_cultivos.asl") }
+{ include("inc/control_riego.asl") }
 { include("inc/fipa_recruiting_initiator.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }

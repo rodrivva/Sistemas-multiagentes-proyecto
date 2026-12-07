@@ -89,11 +89,14 @@ public class Parcela extends Artifact {
   private void consultarAmbiente() {
     try {
       OpFeedbackParam<Object[]> respuesta = new OpFeedbackParam<>();
-      execLinkedOp(lookupArtifact("estacion"), "consultarClima", respuesta);
+      var estacion = lookupArtifact("estacion");
+      execLinkedOp(estacion, "consultarClima", respuesta);
       Object[] datos = respuesta.get();
       double acumulado = ((Number) datos[6]).doubleValue();
       actualizarSuelo(Math.max(0, acumulado - lluviaConsultada));
       lluviaConsultada = acumulado;
+      // Publicar el suelo tras integrar lluvia y secado, incluso sin cultivo.
+      execLinkedOp(estacion, "publicarSuelo", id, datos[7], getObsProperty("humedad_suelo").doubleValue());
       String cultivo = getObsProperty("cultivo").stringValue();
       if (cultivo.equals("ninguno") || getObsProperty("cosechable").booleanValue()) return;
       Term nombre = ASSyntax.createString(cultivo);

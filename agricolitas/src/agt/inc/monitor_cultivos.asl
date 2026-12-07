@@ -1,5 +1,5 @@
 // Cada namespace identifica una parcela. La primera percepción carga la fila completa.
-+P::estado_cultivo(_) <- !refrescar_parcela(P).
++P::estado_cultivo(_) <- !evaluar_riego(P); !refrescar_parcela(P).
 +P::ultima_cosecha(_, _, _) <- !refrescar_parcela(P).
 +P::madurez(_) <- !refrescar_parcela(P).
 
@@ -18,24 +18,6 @@
            monitor::actualizarMadurez(Clave, M)
        }.
 +!refrescar_parcela(_).
-
-+!kqml_received(Proveedor, inform, estado_meteorologia(S), _MsgId)
-    <- -status(_);
-       if (S == "inactiva") { -medicion(_, _, _, _, _) }
-       +status(S);
-       .print("[GestorCultivos] Estado meteorológico recibido de ", Proveedor, ": ", S).
-
-// El gestor conserva las mediciones recibidas para sus decisiones agrícolas.
-@recibir_medicion[atomic]
-+!kqml_received(ag_ambiente, inform, medicion_meteorologica(Numero, T, P, V, Ll, H), _MsgId)
-    : not ultima_muestra_previa(Numero)
-    <- -+ultima_muestra(Numero);
-       -medicion(_, _, _, _, _);
-       +medicion(T, P, V, Ll, H);
-       .print("[GestorCultivos] Medición recibida de ag_ambiente: ",
-              T, ", ", P, ", ", V, ", ", Ll, ", ", H).
-
-ultima_muestra_previa(N) :- ultima_muestra(U) & N <= U.
 
 // La traza observa las decisiones del iniciador. Las operaciones de pantalla se
 // ejecutan en intenciones separadas de la reserva y de la cosecha.

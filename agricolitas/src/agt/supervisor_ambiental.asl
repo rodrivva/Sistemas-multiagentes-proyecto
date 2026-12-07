@@ -10,8 +10,7 @@ puede_resolver(plaga, _)                :- true.
 puede_resolver(sequia, _)               :- true.
 puede_resolver(problema_riego, _)       :- true.
 
-// Número de la muestra de lluvia, compartido por todos los suscriptores.
-secuencia_meteo(0).
+
 
 /* Initial goals */
 
@@ -47,34 +46,37 @@ secuencia_meteo(0).
        .print("[SupervisorAmbiental] registrado en actividades de meteorología").
 
 
-// El gestor solicita la suscripción
+// implementado por Chema
+// La suscripción entrega las lecturas disponibles de la sesión actual.
+@alta_meteorologia[atomic]
 +!kqml_received(Suscriptor, subscribe, meteorologia, _MsgId)
     <- +suscriptor_meteorologia(Suscriptor);
-       ?est::status(S);
-       .send(Suscriptor, inform, estado_meteorologia(S));
-       .print("[SupervisorAmbiental] Suscriptor añadido: ", Suscriptor).
+       ?est::estado_estacion(E, S);
+       .send(Suscriptor, inform, estado_meteorologia(E, S));
+       if (est::muestra_clima(E,N,T,P,V,L,H)) {
+           .send(Suscriptor, inform, medicion_meteorologica(E,N,T,P,V,L,H))
+       }
+       for (est::humedad_suelo(Id,Suelo,E,M)) {
+           .send(Suscriptor, inform, lectura_suelo(E,M,Id,Suelo))
+       }.
 
-// Hecho por Chema: cada medición se numera para que las parcelas contabilicen su lluvia una sola vez.
-@publicar_medicion[atomic]
-+est::medicion(T, P, V, Ll, H)
+// Los tres flujos conservan la sesión y los números asignados en la estación.
++est::humedad_suelo(Id,H,E,N) <- !difundir(lectura_suelo(E,N,Id,H)).
++est::muestra_clima(E,N,T,P,V,L,H) <- !difundir(medicion_meteorologica(E,N,T,P,V,L,H)).
++est::estado_estacion(E,S) <- !difundir(estado_meteorologia(E,S)).
+
++!difundir(Mensaje)
+    <- for (suscriptor_meteorologia(Destinatario)) {
+           .send(Destinatario, inform, Mensaje)
+       }.
+
++est::medicion(T,P,V,L,H)
     <- ?est::status(S);
-       const::updateWeatherData(S, T, P, V, Ll, H);
-       ?secuencia_meteo(Anterior);
-       Numero = Anterior + 1;
-       -+secuencia_meteo(Numero);
-       for (suscriptor_meteorologia(Destinatario)) {
-           .send(Destinatario, inform, estado_meteorologia(S));
-           .send(Destinatario, inform,
-                 medicion_meteorologica(Numero, T, P, V, Ll, H))
-       };
+       const::updateWeatherData(S,T,P,V,L,H);
        const::updateLogs("Log de medición enviado").
 
-// Propaga cambios de estado sin intentar leer una medición inexistente
 +est::status(S)
-    <- if (est::medicion(T,P,V,Ll,H)) { const::updateWeatherData(S,T,P,V,Ll,H) }
-       for (suscriptor_meteorologia(Destinatario)) {
-           .send(Destinatario, inform, estado_meteorologia(S))
-       }.
+    <- if (est::medicion(T,P,V,L,H)) { const::updateWeatherData(S,T,P,V,L,H) }.
 
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
 // ============================================================================
