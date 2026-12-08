@@ -1,8 +1,9 @@
 package maquinaria;
 
 public class Cosechadora extends Maquinaria {
-  public void init(double cv, int numMaquinas, float kmMantenimiento) {
-    iniciar("cosechadora", cv, numMaquinas, kmMantenimiento);
+  // Hecho por Chema: Jason entrega el intervalo decimal como double.
+  public void init(double cv, int numMaquinas, double kmMantenimiento) {
+    iniciar("cosechadora", cv, numMaquinas, (float) kmMantenimiento);
   }
 }
 

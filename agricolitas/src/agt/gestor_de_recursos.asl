@@ -1,6 +1,8 @@
 // Agente Gestor de Recursos (Guillermo)
 
 /* Initial beliefs and rules */
+// Hecho por Chema: requisitos compartidos para validar cultivo y superficie.
+{ include("inc/ontologia_cultivos.asl") }
 
 // Reglas de disponibilidad/medios para aceptar incidencias reclutadas
 // (Guillermo puede refinar estas reglas consultando propiedades observables de Maquinaria/Material)
@@ -88,7 +90,14 @@ puede_resolver(problema_riego, _)    :- true.
 
 { include("inc/subasta_inglesa_iniciador.asl") }
 { include("inc/cosecha_participante.asl") }
+// Hecho por Chema: reserva, compensación y cierre del proceso de siembra.
+{ include("inc/siembra_participante.asl") }
 { include("inc/fipa_recruiting_participant.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
 { include("$moise/asl/org-obedient.asl") }
+
+// Hecho por Chema: preparar el acceso al inventario común para cada parcela.
++monitor::alta_parcela(K,Nombre,Id,"recursos")
+    <- !enfocar_alta(K,Nombre,Id).
+{ include("inc/enfocar_parcela.asl") }
