@@ -1,13 +1,19 @@
+// Hecho por Chema: publicar la fila cuando ambos gestores confirman el alta.
 // Cada namespace identifica una parcela. La primera percepción carga la fila completa.
-+P::estado_cultivo(_) <- !refrescar_parcela(P); !evaluar_cultivo(P).
++P::estado_cultivo(_) <- !evaluar_riego(P); !refrescar_parcela(P).
 +P::ultima_cosecha(_, _, _) <- !refrescar_parcela(P).
++P::regado(_) <- !refrescar_parcela(P).
 +P::madurez(_) <- !refrescar_parcela(P).
 
 @refrescar_monitor[atomic]
 +!refrescar_parcela(P)
-    : P::id(Id) & P::cultivo(C) & P::madurez(M) & P::estado_cultivo(E)
+    : parcela_habilitada(P) & P::id(Id) & P::cultivo(Actual) & P::madurez(M) & P::estado_cultivo(Base)
       & P::ultima_cosecha(Ultimo, Cantidad, Unidad)
     <- .term2string(P, Clave);
+       if (labor_en_curso(_,P,Tipo,C,_,_,_,_)) {
+           if (Tipo == siembra) { E = "Sembrando" } else { E = "Recolectando" }
+       } elif (espera_maquinaria(P)) { E = "Esperando recursos"; C = Actual }
+       else { E = Base; C = Actual }
        if (Unidad == "") { Produccion = "Sin dato" }
        else { .concat(Ultimo, " · ", Cantidad, " ", Unidad, Produccion) }
        if (not parcela_en_monitor(P)) {
@@ -16,44 +22,15 @@
        } else {
            monitor::actualizarEstado(Clave, C, E, Produccion);
            monitor::actualizarMadurez(Clave, M)
-       }.
+       }
+       ?P::regado(R); monitor::actualizarRiego(Clave,R).
 +!refrescar_parcela(_).
 
-+!kqml_received(Proveedor, inform, estado_meteorologia(S), _MsgId)
-    <- -status(_);
-       +status(S);
-       .print("[GestorCultivos] Estado meteorológico recibido de ", Proveedor, ": ", S).
-
-+!kqml_received(Proveedor, inform, medicion_meteorologica(T, P, V, Ll, H), _MsgId)
-    <- -medicion(_, _, _, _, _);
-       +medicion(T, P, V, Ll, H);
-       .print("[GestorCultivos] Medición recibida de ", Proveedor, ": ",
-              T, ", ", P, ", ", V, ", ", Ll, ", ", H).
-
-+medicion(_, _, _, _, _) <- !evaluar_parcelas.
-+status(_) <- !evaluar_parcelas.
-+P::regado(_) <- !evaluar_cultivo(P).
-+perfil_cultivo(_, _, _, _) <- !evaluar_parcelas.
-
-+!evaluar_parcelas
-    <- for (parcela_en_monitor(P)) { !evaluar_cultivo(P) }.
-
-@evaluar_condiciones[atomic]
-+!evaluar_cultivo(P)
-    : P::estado_cultivo("En crecimiento") & P::cultivo(C) & P::regado(R)
-      & perfil_cultivo(C, Duracion, Rendimiento, Unidad)
-    <- if (status("activa") & medicion(T, Pres, V, L, H)
-           & condiciones_idoneas(C, T, Pres, V, L, H, R)) {
-           P::aplicarCondiciones(C, Duracion, Rendimiento, Unidad, true)
-       } else {
-           P::aplicarCondiciones(C, Duracion, Rendimiento, Unidad, false)
-       }.
-+!evaluar_cultivo(_).
-
+// Hecho por Chema: registrar la solicitud explícitamente antes de recibir respuestas.
 // La traza observa las decisiones del iniciador. Las operaciones de pantalla se
 // ejecutan en intenciones separadas de la reserva y de la cosecha.
 @mostrar_peticion[atomic]
-+solicitud_pendiente(Id, Parcela, Cultivo, Requisitos)
++!mostrar_solicitud_cosecha(Id, Parcela, Cultivo, Requisitos)
     <- .term2string(Id, Clave);
        .term2string(Parcela, ClaveParcela);
        .term2string(Requisitos, Pedidos);
@@ -94,3 +71,21 @@
        monitor::actualizarSolicitud(Clave, Estado, Detalle);
        .concat(Respuesta, " ← ag_recursos: ", Detalle, Mensaje);
        monitor::registrarEvento(Clave, Mensaje).
+
+// Hecho por Chema: mostrar las esperas y el cierre de la reserva de recolección.
++cosecha_estado(Id,esperando)
+    <- ?cosecha_peticion(Id,P,_,_); !refrescar_parcela(P); .term2string(Id,Clave);
+       monitor::actualizarSolicitud(Clave,"Esperando recursos","Reintento en cinco segundos").
++cosecha_estado(Id,cerrando)
+    <- .term2string(Id,Clave);
+       monitor::actualizarSolicitud(Clave,"Devolución pendiente","Esperando cierre de Recursos").
++cosecha_estado(Id,devolviendo)
+    <- .term2string(Id,Clave);
+       monitor::actualizarSolicitud(Clave,"Devolución pendiente","Compensando reserva fallida").
+
+espera_maquinaria(P) :- siembra_activa(P,I) & siembra_estado(I,F) & .member(F,[solicitada,aceptada,esperando]).
+espera_maquinaria(P) :- cosecha_activa(P,I) & cosecha_estado(I,F) & .member(F,[solicitada,aceptada,esperando]).
++labor_en_curso(_,P,_,_,_,_,_,_) <- !refrescar_parcela(P).
+-labor_en_curso(_,P,_,_,_,_,_,_) <- !refrescar_parcela(P).
++siembra_estado(I,_) : siembra_peticion(I,P,_,_) <- !refrescar_parcela(P).
++cosecha_estado(I,solicitada) : cosecha_peticion(I,P,_,_) <- !refrescar_parcela(P).

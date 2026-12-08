@@ -1,3 +1,7 @@
+// El gestor y los postores auxiliares comparten el límite de puja y los resultados.
+mi_urgencia(_, _, U) :- urgencia(U).
+mi_urgencia(_, _, 50) :- not urgencia(_).
+
 //Este es el postor de la subasta. Los que tengan incluido pujaran
 
 +!kqml_received(Subastador, inform, inicio_subasta(SubastaId, Recurso, PrecioInicial), _MsgId) //Anuncio de la subasta
@@ -34,3 +38,9 @@
     <- -subasta_participando(SubastaId, _, _);
         +subasta_perdida(SubastaId, Recurso, Ganador, PrecioFinal). //Quiero creencia de q participa y le hago saber q pierde
 
++subasta_ganada(SubastaId, Recurso, PrecioFinal)
+    <- .print("[Postor] Gané la subasta ", SubastaId, " por ", Recurso, " con urgencia ", PrecioFinal).
+
+
++subasta_perdida(SubastaId, Recurso, Ganador, PrecioFinal)
+    <- .print("[Postor] PERDÍ la subasta ", SubastaId, " por ", Recurso, " ganador es ", Ganador, " precio=",PrecioFinal).

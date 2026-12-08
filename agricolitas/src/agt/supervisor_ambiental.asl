@@ -10,6 +10,8 @@ puede_resolver(plaga, _)                :- true.
 puede_resolver(sequia, _)               :- true.
 puede_resolver(problema_riego, _)       :- true.
 
+
+
 /* Initial goals */
 
 !start.
@@ -42,53 +44,61 @@ puede_resolver(problema_riego, _)       :- true.
        .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.").
 
 +!iniciar_meteorologia
-    <- est::activar(5000);
-       ?est::status(S);
-       ?est::medicion(T,P,V,Ll,H);
-       const::updateWeatherData(S,T,P,V,Ll,H).
+    <- true.
 
 +!registrar_meteorologia
-    <- .df_register("meteorologia");
-       .print("[SupervisorAmbiental] registrado en actividades de meteorología").
+    <- .df_register("humedad_suelo"); .df_register("meteorologia").
 
+@abrir_monitor[atomic]
++registro::alta_parcela(_,Nombre,Id,"lista") : not ventana(Id,_)
+    <- .concat("monitor_",Nombre,Artefacto);
+       ?joined(w,W);
+       makeArtifact(Artefacto,"gui.ConstantesAmbientales",[Nombre,Id],A)[wid(W)];
+       ?registro::estacion_parcela(Id,NombreEstacion);
+       lookupArtifact(NombreEstacion,Est)[wid(W)];
+       .term2string(Ns,NombreEstacion);
+       Ns::focus(Est)[wid(W)];
+       +estacion_local(Id,Ns);
+       Ns::activar(5000);
+       +ventana(Id,A);
+       !mostrar_ambiente(Id,A).
 
-// El gestor solicita la suscripción
-+!kqml_received(Suscriptor, subscribe, meteorologia, _MsgId)
-    <- +suscriptor_meteorologia(Suscriptor);
-       ?est::status(S);
-       .send(Suscriptor, inform, estado_meteorologia(S));
-       .print("[SupervisorAmbiental] Suscriptor añadido: ", Suscriptor).
+@refrescar_ambiente[atomic]
++!mostrar_ambiente(Id,A)
+    <- ?estacion_local(Id,Ns);
+       ?Ns::estado_estacion(E,S);
+       estado(E,S)[artifact_id(A)];
+       if (Ns::muestra_clima(E,_,T,P,V,L,H)) { clima(T,P,V,L,H)[artifact_id(A)] }
+       if (Ns::humedad_suelo(Id,U,E,_)) { suelo(U)[artifact_id(A)] }.
 
-// Cada medición nueva actualiza la interfaz y se envía al gestor
-+est::medicion(T, P, V, Ll, H)
-    <- ?est::status(S);
-       const::updateWeatherData(S, T, P, V, Ll, H);
-       for (suscriptor_meteorologia(Destinatario)) {
-           .send(Destinatario, inform, estado_meteorologia(S));
-           .send(Destinatario, inform,
-                 medicion_meteorologica(T, P, V, Ll, H))
-       };
-       const::updateLogs("Log de medición enviado").
-
-// Propaga cambios de estado sin intentar leer una medición inexistente
-+est::status(S)
-    <- for (suscriptor_meteorologia(Destinatario)) {
-           .send(Destinatario, inform, estado_meteorologia(S))
+@alta_meteorologia[atomic]
++!kqml_received(Ag, subscribe, meteorologia, _)
+    <- +suscriptor_meteorologia(Ag);
+       for (estacion_local(Id,Ns)) {
+           ?Ns::estado_estacion(E,S);
+           .send(Ag,inform,estado_meteorologia(Id,E,S));
+           if (Ns::muestra_clima(E,N,T,P,V,L,H)) {
+               .send(Ag,inform,medicion_meteorologica(Id,E,N,T,P,V,L,H))
+           }
        }.
 
-// ============================================================================
-// Control del tiempo atmosferico y el como lo muestra
-// ============================================================================
++!kqml_received(Ag,request,consultar_suelo(Id,E,Q),_)
+    <- if (estacion_local(Id,Ns) & Ns::humedad_suelo(Id,H,E,N)) {
+           .send(Ag,inform,respuesta_suelo(Id,E,Q,N,H))
+       } else { .send(Ag,inform,sin_suelo(Id,E,Q)) }.
 
-+est::status(S)
-    <- ?est::medicion(T,P,V,Ll,H);
-    const::updateWeatherData(S,T,P,V,Ll,H).
++Ns::humedad_suelo(Id,_,E,N) : estacion_local(Id,Ns)
+    <- !difundir(cambio_suelo(Id,E,N));
+       if (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
++Ns::muestra_clima(E,N,T,P,V,L,H) : estacion_local(Id,Ns)
+    <- !difundir(medicion_meteorologica(Id,E,N,T,P,V,L,H));
+       if (ventana(Id,A)) { !mostrar_ambiente(Id,A); updateLogs("Medición meteorológica")[artifact_id(A)] }.
++Ns::estado_estacion(E,S) : estacion_local(Id,Ns)
+    <- !difundir(estado_meteorologia(Id,E,S));
+       if (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
 
-+est::medicion(T,P,V,Ll,H)
-    <- ?est::status(S);
-    const::updateWeatherData(S,T,P,V,Ll,H).
++!difundir(M) <- for (suscriptor_meteorologia(A)) { .send(A,inform,M) }.
 
-// ============================================================================
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
 // ============================================================================
 

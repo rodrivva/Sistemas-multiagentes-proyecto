@@ -1,112 +1,68 @@
 package gui;
 
-
-import java.awt.BorderLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
-
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-
 import cartago.Artifact;
 import cartago.OPERATION;
+import java.awt.BorderLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridLayout;
+import javax.swing.*;
 
+/** Monitor ambiental de una parcela, actualizado por el supervisor. */
+public class ConstantesAmbientales extends Artifact {
+    private final String[] campos = {"status","temperatura","presion","viento","lluvia","humedad","humedad_suelo"};
+    private final String[] etiquetas = {"Estación","Temperatura","Presión","Viento","Lluvia","Humedad del aire","Humedad del suelo"};
+    private final String[] unidades = {""," °C"," hPa"," km/h"," mm"," %"," %"};
+    private final JLabel[] valores = new JLabel[campos.length];
+    private JTextArea actividad;
+    private long sesion = -1;
+    private int eventos;
 
-public class ConstantesAmbientales extends Artifact{
-    private JFrame frame;
-    private JLabel lblStatus;
-    private JLabel lblTemp;
-    private JLabel lblPresion;
-    private JLabel lblViento;
-    private JLabel lblLluvia;
-    private JLabel lblHumedad;
-    private JTextArea logs;
-    private JScrollPane scrollLogs;
-    private static int contlogs = 0;
-
-    void init() {
-        // Inicializamos la interfaz gráfica en el hilo de eventos de Swing
+    public void init(String nombre, String id) {
+        for (String campo : campos) defineObsProperty(campo, "Sin dato");
+        if (GraphicsEnvironment.isHeadless()) return;
         SwingUtilities.invokeLater(() -> {
-            frame = new JFrame("Panel Meteorológico");
-            frame.setSize(400, 400);
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setLayout(new BorderLayout(5, 5));
-
-            lblStatus = new JLabel(" Estado: Activo", SwingConstants.LEFT);
-            lblTemp = new JLabel(" Temperatura: -- °C", SwingConstants.LEFT);
-            lblPresion = new JLabel(" Presión: -- hPa", SwingConstants.LEFT);
-            lblViento = new JLabel(" Viento: -- km/h", SwingConstants.LEFT);
-            lblLluvia = new JLabel(" Lluvia: -- mm", SwingConstants.LEFT);
-            lblHumedad = new JLabel(" Humedad: -- %", SwingConstants.LEFT);
-
-            logs = new JTextArea(5,40);
-            logs.setEditable(false);
-            scrollLogs = new JScrollPane(logs);
-
-            // Estilo básico para legibilidad
-            Font font = new Font("Arial", Font.PLAIN, 14);
-            lblStatus.setFont(font);
-            lblTemp.setFont(font);
-            lblPresion.setFont(font);
-            lblViento.setFont(font);
-            lblLluvia.setFont(font);
-            lblHumedad.setFont(font);
-
-            JPanel panelEtiquetas = new JPanel(new GridLayout(6, 1, 5, 5));
-            panelEtiquetas.add(lblStatus);
-            panelEtiquetas.add(lblTemp);
-            panelEtiquetas.add(lblPresion);
-            panelEtiquetas.add(lblViento);
-            panelEtiquetas.add(lblLluvia);
-            panelEtiquetas.add(lblHumedad);
-            
-            frame.add(panelEtiquetas, BorderLayout.NORTH);
-            frame.add(scrollLogs, BorderLayout.CENTER);
-
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
-        });
-
-        defineObsProperty("status", "activo");
-        defineObsProperty("temperatura", 20.0);
-        defineObsProperty("presion", 1013.0);
-        defineObsProperty("viento", 10.0);
-        defineObsProperty("lluvia", 0.0);
-        defineObsProperty("humedad", 50.0);
-
-    }
-
-    @OPERATION
-    public void updateWeatherData(String status, double temp, double presion, double viento, double lluvia, double humedad) {
-        // Actualizamos las propiedades observables de CArtAgO
-        updateObsProperty("status", status);
-        updateObsProperty("temperatura", temp);
-        updateObsProperty("presion", presion);
-        updateObsProperty("viento", viento);
-        updateObsProperty("lluvia", lluvia);
-        updateObsProperty("humedad", humedad);
-
-        // Actualizamos los componentes visuales de la interfaz gráfica de forma segura
-        SwingUtilities.invokeLater(() -> {
-            lblStatus.setText(" Estado: " + status);
-            lblTemp.setText(" Temperatura: " + temp + " °C");
-            lblPresion.setText(" Presión: " + presion + " hPa");
-            lblViento.setText(" Viento: " + viento + " km/h");
-            lblLluvia.setText(" Lluvia: " + lluvia + " mm");
-            lblHumedad.setText(" Humedad: " + humedad + " %");
+            JFrame ventana = new JFrame("monitor " + nombre);
+            ventana.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            JPanel panel = new JPanel(new GridLayout(0,1));
+            panel.add(new JLabel("Parcela " + id));
+            for (int i = 0; i < campos.length; i++) {
+                valores[i] = new JLabel(etiquetas[i] + ": Sin dato");
+                panel.add(valores[i]);
+            }
+            actividad = new JTextArea(5,35);
+            actividad.setEditable(false);
+            ventana.add(panel, BorderLayout.NORTH);
+            ventana.add(new JScrollPane(actividad));
+            ventana.pack();
+            ventana.setLocationByPlatform(true);
+            ventana.setVisible(true);
         });
     }
 
-    @OPERATION
-    public void updateLogs(String message){
-        contlogs++;
-        SwingUtilities.invokeLater(() -> {
-            logs.append("Log num " + contlogs + ": "+ message + "\n");
-        });
+    private void mostrar(int i, Object valor) {
+        if (valor.equals(getObsProperty(campos[i]).getValue())) return;
+        getObsProperty(campos[i]).updateValue(valor);
+        if (!GraphicsEnvironment.isHeadless()) SwingUtilities.invokeLater(() ->
+            valores[i].setText(etiquetas[i] + ": " + valor + (valor instanceof Number ? unidades[i] : "")));
+    }
+
+    @OPERATION public void estado(long actual, String estado) {
+        if (actual != sesion) {
+            sesion = actual;
+            for (int i = 1; i < campos.length; i++) mostrar(i, "Sin dato");
+        }
+        mostrar(0,estado);
+    }
+
+    @OPERATION public void clima(double t,double p,double v,double l,double h) {
+        double[] datos = {t,p,v,l,h};
+        for (int i = 0; i < datos.length; i++) mostrar(i+1,datos[i]);
+    }
+
+    @OPERATION public void suelo(double humedad) { mostrar(6,humedad); }
+
+    @OPERATION public void updateLogs(String mensaje) {
+        String linea = ++eventos + ". " + mensaje + System.lineSeparator();
+        if (!GraphicsEnvironment.isHeadless()) SwingUtilities.invokeLater(() -> actividad.append(linea));
     }
 }

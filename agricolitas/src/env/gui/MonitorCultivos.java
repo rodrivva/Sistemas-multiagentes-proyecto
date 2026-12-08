@@ -1,6 +1,6 @@
 package gui;
 
-import cartago.Artifact;
+import cartago.INTERNAL_OPERATION;
 import cartago.OPERATION;
 import cartago.ObsProperty;
 import java.awt.GraphicsEnvironment;
@@ -10,7 +10,7 @@ import java.util.Arrays;
 import javax.swing.SwingUtilities;
 
 /** Estado del monitor. Las operaciones también funcionan en un MAS sin pantalla. */
-public class MonitorCultivos extends Artifact {
+public class MonitorCultivos extends RegistroParcelas {
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
     private boolean conVentana;
     private MonitorCultivosPanel ventana; // Acceso exclusivo desde el hilo de Swing.
@@ -20,25 +20,45 @@ public class MonitorCultivos extends Artifact {
     }
 
     public void init(boolean mostrarVentana) {
+        inicializarRegistro();
         conVentana = mostrarVentana && !GraphicsEnvironment.isHeadless();
         if (conVentana) {
             SwingUtilities.invokeLater(() -> {
-                ventana = new MonitorCultivosPanel();
+                ventana = new MonitorCultivosPanel(this::enviarFormulario);
                 ventana.setVisible(true);
             });
         }
+    }
+
+    private void enviarFormulario(String clave, String id, double area, String tipo, double caudal, String horario) {
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            beginExtSession();
+            try { execInternalOp("procesarFormulario", clave, id, area, tipo, caudal, horario); }
+            finally { endExtSession(); }
+        });
+    }
+
+    @INTERNAL_OPERATION void procesarFormulario(String clave, String id, double area, String tipo,
+                                                double caudal, String horario) {
+        solicitarAlta(clave, id, area, tipo, caudal, horario);
+    }
+
+    @Override protected void resultado(String clave, String id, String error) {
+        String mensaje = id + " · " + (error == null ? "Parcela disponible" : error);
+        log(mensaje);
+        if (conVentana) SwingUtilities.invokeLater(() -> ventana.resultado(clave, mensaje, error == null));
     }
 
     @OPERATION
     public void registrarParcela(String parcela, String idVisible, String cultivo, int madurez,
                                  String estado, String produccion) {
         validarMadurez(madurez);
-        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null);
+        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null, null);
         if (fila == null) {
-            fila = defineObsProperty("parcela_monitor", parcela, idVisible, cultivo, madurez, estado, produccion);
+            fila = defineObsProperty("parcela_monitor", parcela, idVisible, cultivo, madurez, estado, produccion, "Sin dato");
             registrarEvento(idVisible, "Parcela registrada");
         } else {
-            fila.updateValues(parcela, idVisible, cultivo, madurez, estado, produccion);
+            fila.updateValues(parcela, idVisible, cultivo, madurez, estado, produccion, fila.stringValue(6));
         }
         publicarParcela(fila);
     }
@@ -60,14 +80,24 @@ public class MonitorCultivos extends Artifact {
         if (cambiaEstado) {
             registrarEvento(fila.stringValue(1), estado + " · " + (estado.equals("Cosechada") ? produccion : cultivo));
         }
-        fila.updateValues(parcela, fila.stringValue(1), cultivo, fila.intValue(3), estado, produccion);
+        fila.updateValues(parcela, fila.stringValue(1), cultivo, fila.intValue(3), estado, produccion, fila.stringValue(6));
+        publicarParcela(fila);
+    }
+
+    @OPERATION
+    public void actualizarRiego(String parcela, boolean activo) {
+        ObsProperty fila = parcelaRegistrada(parcela);
+        String estado = activo ? "Encendido" : "Apagado";
+        if (estado.equals(fila.stringValue(6))) return;
+        fila.updateValue(6, estado);
+        registrarEvento(fila.stringValue(1), "Riego " + estado);
         publicarParcela(fila);
     }
 
     @OPERATION
     public void registrarSolicitud(String id, String parcela, String cultivo, String requisitos) {
         if (buscarSolicitud(id) != null) return;
-        ObsProperty filaParcela = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null);
+        ObsProperty filaParcela = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null, null);
         String visible = filaParcela == null ? parcela : filaParcela.stringValue(1);
         publicarSolicitud(defineObsProperty("solicitud_monitor", id, visible, cultivo,
                 "Pendiente", requisitos, "—", "—"));
@@ -101,7 +131,7 @@ public class MonitorCultivos extends Artifact {
     }
 
     private ObsProperty parcelaRegistrada(String clave) {
-        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", clave, null, null, null, null, null);
+        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", clave, null, null, null, null, null, null);
         if (fila == null) failed("Parcela desconocida: " + clave);
         return fila;
     }
@@ -119,7 +149,7 @@ public class MonitorCultivos extends Artifact {
     private void publicarParcela(ObsProperty fila) {
         if (conVentana) {
             String clave = fila.stringValue(0);
-            Object[] datos = Arrays.copyOfRange(fila.getValues(), 1, 6);
+            Object[] datos = Arrays.copyOfRange(fila.getValues(), 1, 7);
             SwingUtilities.invokeLater(() -> ventana.mostrarParcela(clave, datos));
         }
     }
