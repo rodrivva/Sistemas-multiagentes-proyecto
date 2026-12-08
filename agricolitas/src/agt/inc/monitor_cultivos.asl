@@ -1,3 +1,4 @@
+// Hecho por Chema: publicar la fila cuando ambos gestores confirman el alta.
 // Cada namespace identifica una parcela. La primera percepción carga la fila completa.
 +P::estado_cultivo(_) <- !evaluar_riego(P); !refrescar_parcela(P).
 +P::ultima_cosecha(_, _, _) <- !refrescar_parcela(P).
@@ -5,7 +6,7 @@
 
 @refrescar_monitor[atomic]
 +!refrescar_parcela(P)
-    : P::id(Id) & P::cultivo(C) & P::madurez(M) & P::estado_cultivo(E)
+    : parcela_habilitada(P) & P::id(Id) & P::cultivo(C) & P::madurez(M) & P::estado_cultivo(E)
       & P::ultima_cosecha(Ultimo, Cantidad, Unidad)
     <- .term2string(P, Clave);
        if (Unidad == "") { Produccion = "Sin dato" }

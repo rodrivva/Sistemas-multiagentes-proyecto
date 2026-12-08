@@ -21,10 +21,6 @@
 +!vincular_monitorizacion[scheme(S), source(self)]
     <- .print("Ejecutando vincular_monitorizacion en esquema ", S);
        if (.my_name(ag_cultivo)) {
-           ?joined(w, WId);
-           lookupArtifact("parcela1", Parcela)[wid(WId)];
-           lookupArtifact("riego1", Riego)[wid(WId)];
-           linkArtifacts(Parcela, "riego-port", Riego)[wid(WId)];
            !suscribir_meteorologia
        }.
 
@@ -101,3 +97,16 @@
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
 { include("$moise/asl/org-obedient.asl") }
+
+// Hecho por Chema: cada parcela se habilita tras la confirmación de ambos gestores.
++monitor::alta_parcela(K,Nombre,Id,"cultivos")
+    <- !enfocar_alta(K,Nombre,Id).
+
++monitor::alta_parcela(_,Nombre,_,"lista")
+    <- .term2string(P,Nombre);
+       +parcela_habilitada(P);
+       !refrescar_parcela(P);
+       !evaluar_riego(P);
+       !intentar_siembra(P).
+
+{ include("inc/enfocar_parcela.asl") }

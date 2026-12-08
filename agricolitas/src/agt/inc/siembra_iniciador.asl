@@ -1,7 +1,8 @@
+// Hecho por Chema: esperar al enlace de riego y a la confirmación de los gestores.
 // Cada parcela conserva su elección durante los reintentos.
 // Estados: solicitada, aceptada, ejecutando, cerrando, esperando y bloqueada.
 secuencia_siembra(0).
-parcela_sembrable(P) :- P::cultivo("ninguno") & P::cultivable(true) & P::area(A) & A > 0.
+parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::cultivable(true) & P::area(A) & A > 0.
 
 +P::cultivo("ninguno") <- !intentar_siembra(P).
 +P::cultivable(true) <- !intentar_siembra(P).

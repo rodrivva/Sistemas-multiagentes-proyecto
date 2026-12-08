@@ -96,3 +96,8 @@ puede_resolver(problema_riego, _)    :- true.
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
 { include("$moise/asl/org-obedient.asl") }
+
+// Hecho por Chema: preparar el acceso al inventario común para cada parcela.
++monitor::alta_parcela(K,Nombre,Id,"recursos")
+    <- !enfocar_alta(K,Nombre,Id).
+{ include("inc/enfocar_parcela.asl") }

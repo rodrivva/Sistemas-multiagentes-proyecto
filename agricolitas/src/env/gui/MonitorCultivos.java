@@ -1,6 +1,6 @@
 package gui;
 
-import cartago.Artifact;
+import cartago.INTERNAL_OPERATION;
 import cartago.OPERATION;
 import cartago.ObsProperty;
 import java.awt.GraphicsEnvironment;
@@ -10,7 +10,7 @@ import java.util.Arrays;
 import javax.swing.SwingUtilities;
 
 /** Estado del monitor. Las operaciones también funcionan en un MAS sin pantalla. */
-public class MonitorCultivos extends Artifact {
+public class MonitorCultivos extends RegistroParcelas {
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
     private boolean conVentana;
     private MonitorCultivosPanel ventana; // Acceso exclusivo desde el hilo de Swing.
@@ -20,13 +20,33 @@ public class MonitorCultivos extends Artifact {
     }
 
     public void init(boolean mostrarVentana) {
+        inicializarRegistro();
         conVentana = mostrarVentana && !GraphicsEnvironment.isHeadless();
         if (conVentana) {
             SwingUtilities.invokeLater(() -> {
-                ventana = new MonitorCultivosPanel();
+                ventana = new MonitorCultivosPanel(this::enviarFormulario);
                 ventana.setVisible(true);
             });
         }
+    }
+
+    private void enviarFormulario(String clave, String id, double area, String tipo, double caudal, String horario) {
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            beginExtSession();
+            try { execInternalOp("procesarFormulario", clave, id, area, tipo, caudal, horario); }
+            finally { endExtSession(); }
+        });
+    }
+
+    @INTERNAL_OPERATION void procesarFormulario(String clave, String id, double area, String tipo,
+                                                double caudal, String horario) {
+        solicitarAlta(clave, id, area, tipo, caudal, horario);
+    }
+
+    @Override protected void resultado(String clave, String id, String error) {
+        String mensaje = id + " · " + (error == null ? "Parcela disponible" : error);
+        log(mensaje);
+        if (conVentana) SwingUtilities.invokeLater(() -> ventana.resultado(clave, mensaje, error == null));
     }
 
     @OPERATION
