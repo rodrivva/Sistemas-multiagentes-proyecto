@@ -15,6 +15,7 @@ import jason.asSyntax.Term;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Parcela de cultivo. Se comunica con su SistemaRiego mediante
@@ -22,7 +23,8 @@ import java.nio.file.Path;
  */
 @ARTIFACT_INFO(
   outports = {
-    @OUTPORT(name = "riego-port")
+    @OUTPORT(name = "riego-port"),
+    @OUTPORT(name = "estacion-port")
   }
 )
 
@@ -60,7 +62,8 @@ public class Parcela extends Artifact {
       failed("No se pudo cargar la ontología: " + e.getMessage());
       return;
     }
-    defineObsProperty("humedad_suelo", 60.0);
+    // Rango inicial de los perfiles de cultivo actuales, con extremos incluidos.
+    defineObsProperty("humedad_suelo", (double) ThreadLocalRandom.current().nextInt(35, 86));
     instanteSuelo = System.nanoTime();
     execInternalOp("cicloSuelo");
     defineObsProperty("id", id);
@@ -89,14 +92,13 @@ public class Parcela extends Artifact {
   private void consultarAmbiente() {
     try {
       OpFeedbackParam<Object[]> respuesta = new OpFeedbackParam<>();
-      var estacion = lookupArtifact("estacion");
-      execLinkedOp(estacion, "consultarClima", respuesta);
+      execLinkedOp("estacion-port", "consultarClima", respuesta);
       Object[] datos = respuesta.get();
       double acumulado = ((Number) datos[6]).doubleValue();
       actualizarSuelo(Math.max(0, acumulado - lluviaConsultada));
       lluviaConsultada = acumulado;
       // Publicar el suelo tras integrar lluvia y secado, incluso sin cultivo.
-      execLinkedOp(estacion, "publicarSuelo", id, datos[7], getObsProperty("humedad_suelo").doubleValue());
+      execLinkedOp("estacion-port", "publicarSuelo", id, datos[7], getObsProperty("humedad_suelo").doubleValue());
       String cultivo = getObsProperty("cultivo").stringValue();
       if (cultivo.equals("ninguno") || getObsProperty("cosechable").booleanValue()) return;
       Term nombre = ASSyntax.createString(cultivo);

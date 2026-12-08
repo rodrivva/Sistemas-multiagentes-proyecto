@@ -1,25 +1,19 @@
-// Cada activación tiene otra sesión. Los números de muestra son crecientes
-// y se comparan por sensor para que un retraso de red no revierta su lectura.
-// Mantener las consultas meteorológicas del gestor con la lectura de la sesión activa.
-status(S) :- estacion_riego(_,S).
-medicion(T,P,V,L,H) :- estacion_riego(E,"activa") & clima_riego(E,_,T,P,V,L,H).
-
 @estado_riego[atomic]
-+!kqml_received(A, inform, estado_meteorologia(E,S), _) : proveedor(A,"meteorologia")
-    <- if (not (estacion_riego(Anterior,_) & Anterior >= E)) {
-           -estacion_riego(_,_); +estacion_riego(E,S);
-           for (P::id(_)) { !evaluar_riego(P) }
++!kqml_received(A, inform, estado_meteorologia(Id,E,S), _) : proveedor(A,"meteorologia")
+    <- if (not (estacion_riego(Id,Anterior,_) & Anterior >= E)) {
+           -estacion_riego(Id,_,_); +estacion_riego(Id,E,S);
+           for (P::id(Id)) { !evaluar_riego(P) }
        }.
 
 @clima_riego[atomic]
-+!kqml_received(A, inform, medicion_meteorologica(E,N,T,P,V,L,H), _) : proveedor(A,"meteorologia")
-    <- if (not (clima_riego(_,Prev,_,_,_,_,_) & Prev >= N)) {
-           -clima_riego(_,_,_,_,_,_,_); +clima_riego(E,N,T,P,V,L,H);
-           for (Parcela::id(_)) { !evaluar_riego(Parcela) }
++!kqml_received(A, inform, medicion_meteorologica(Id,E,N,T,P,V,L,H), _) : proveedor(A,"meteorologia")
+    <- if (estacion_riego(Id,E,"activa") & not (clima_riego(Id,_,Prev,_,_,_,_,_) & Prev >= N)) {
+           -clima_riego(Id,_,_,_,_,_,_,_); +clima_riego(Id,E,N,T,P,V,L,H);
+           for (Parcela::id(Id)) { !evaluar_riego(Parcela) }
        }.
 
 @aviso_suelo[atomic]
-+!kqml_received(A,inform,cambio_suelo(Id,E,_),_) : proveedor(A,"meteorologia") & estacion_riego(E,"activa")
++!kqml_received(A,inform,cambio_suelo(Id,E,_),_) : proveedor(A,"meteorologia") & estacion_riego(Id,E,"activa")
     <- for (P::id(Id)) { !evaluar_riego(P) }.
 
 @consultar_para_riego[atomic]

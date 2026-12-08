@@ -25,6 +25,11 @@ public abstract class RegistroParcelas extends Artifact {
         }
     }
 
+    private void vincularEstacion(ArtifactId parcela, ArtifactId estacion) throws CartagoException {
+        CartagoEnvironment.getInstance().resolveWSP(getId().getWorkspaceId().getFullName())
+            .getWorkspace().linkArtifacts(getCreatorId(), parcela, "estacion-port", estacion);
+    }
+
     private void vincular(ArtifactId parcela, ArtifactId riego) throws CartagoException {
         CartagoEnvironment.getInstance().resolveWSP(getId().getWorkspaceId().getFullName())
             .getWorkspace().linkArtifacts(getCreatorId(), parcela, "riego-port", riego);
@@ -40,6 +45,9 @@ public abstract class RegistroParcelas extends Artifact {
             if (riego != null) {
                 try {
                     vincular(lookupArtifact(clave), lookupArtifact(riego));
+                    String nombreEstacion = "estacion" + clave.substring("parcela".length());
+                    vincularEstacion(lookupArtifact(clave), lookupArtifact(nombreEstacion));
+                    defineObsProperty("estacion_parcela", alta.stringValue(2), nombreEstacion);
                     riegosPorVincular.remove(clave);
                 } catch (Exception e) { failed("No se pudo asociar el riego: " + e); }
             }
@@ -66,18 +74,21 @@ public abstract class RegistroParcelas extends Artifact {
         visibles.add(id);
         int numero = siguiente++;
         String nombre = "parcela" + numero;
-        ArtifactId riego = null, parcela = null;
+        ArtifactId riego = null, parcela = null, estacion = null;
         try {
+            estacion = makeArtifact("estacion" + numero, "devices.EstacionMeteorologica", new ArtifactConfig());
             riego = makeArtifact("riego" + numero, "devices.SistemaRiego", new ArtifactConfig(id, tipo, caudal, horario));
             parcela = makeArtifact(nombre, "devices.Parcela", new ArtifactConfig(id, area));
             vincular(parcela, riego);
+            vincularEstacion(parcela, estacion);
         } catch (Exception e) {
             registrarError(clave, id, "Error al preparar " + nombre + ": " + e.getMessage());
-            execInternalOp("limpiarAlta", clave, id, parcela, riego);
+            execInternalOp("limpiarAlta", clave, id, parcela, riego, estacion);
             return;
         }
         if (errores.remove(clave) != null) removeObsPropertyByTemplate("error_alta", clave, null, null);
         defineObsProperty("configuracion_parcela", clave, nombre, "riego" + numero, area, tipo, caudal, horario);
+        defineObsProperty("estacion_parcela", id, "estacion" + numero);
         altas.put(clave, defineObsProperty("alta_parcela", clave, nombre, id, "recursos"));
     }
 
@@ -99,12 +110,13 @@ public abstract class RegistroParcelas extends Artifact {
         resultado(clave, id, mensaje);
     }
 
-    @INTERNAL_OPERATION void limpiarAlta(String clave, String id, ArtifactId parcela, ArtifactId riego) {
+    @INTERNAL_OPERATION void limpiarAlta(String clave, String id, ArtifactId parcela, ArtifactId riego, ArtifactId estacion) {
         // Estos artefactos todavía no se han publicado para su enfoque.
-        while (parcela != null || riego != null) {
+        while (parcela != null || riego != null || estacion != null) {
             try {
                 if (parcela != null) { dispose(parcela); parcela = null; }
                 if (riego != null) { dispose(riego); riego = null; }
+                if (estacion != null) { dispose(estacion); estacion = null; }
             } catch (OperationException fallo) {
                 log("Limpieza pendiente para " + clave + ": " + fallo.getMessage());
                 await_time(1000);

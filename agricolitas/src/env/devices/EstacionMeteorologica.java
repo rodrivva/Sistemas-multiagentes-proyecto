@@ -12,6 +12,7 @@ import cartago.OpFeedbackParam;
 public class EstacionMeteorologica extends Artifact {
   private static final double PROBABILIDAD_LLUVIA = 0.01;
   private static final int[] EPISODIO_LLUVIA = {1, 2, 1, 0};
+  private final Random rnd = new Random();
   private int faseLluvia = EPISODIO_LLUVIA.length;
   private final Sensor temperatura = new Sensor(18, 26, 20, -1);
   private final Sensor presion = new Sensor(1000, 1025, 1013, -1);
@@ -19,15 +20,15 @@ public class EstacionMeteorologica extends Artifact {
   private final Sensor humedad = new Sensor(55, 70, 60, 1);
 
   // Cada sensor conserva su posición y sentido mientras la estación está apagada.
-  private static final class Sensor {
+  private final class Sensor {
     final int minimo, maximo;
     int valor, sentido;
 
     Sensor(int minimo, int maximo, int valor, int sentido) {
       this.minimo = minimo;
       this.maximo = maximo;
-      this.valor = valor;
-      this.sentido = sentido;
+      this.valor = minimo + rnd.nextInt(maximo - minimo + 1);
+      this.sentido = rnd.nextBoolean() ? 1 : -1;
     }
 
     int avanzar() {
@@ -39,7 +40,6 @@ public class EstacionMeteorologica extends Artifact {
   }
 
   private long numeroMuestra;
-  private final Random rnd = new Random();
   private long sesion;
   private double lluviaAcumulada;
 

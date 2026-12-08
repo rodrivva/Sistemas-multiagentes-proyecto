@@ -44,7 +44,7 @@ puede_resolver(problema_riego, _)       :- true.
        .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.").
 
 +!iniciar_meteorologia
-    <- est::activar(5000).
+    <- true.
 
 +!registrar_meteorologia
     <- .df_register("humedad_suelo"); .df_register("meteorologia").
@@ -54,39 +54,48 @@ puede_resolver(problema_riego, _)       :- true.
     <- .concat("monitor_",Nombre,Artefacto);
        ?joined(w,W);
        makeArtifact(Artefacto,"gui.ConstantesAmbientales",[Nombre,Id],A)[wid(W)];
+       ?registro::estacion_parcela(Id,NombreEstacion);
+       lookupArtifact(NombreEstacion,Est)[wid(W)];
+       .term2string(Ns,NombreEstacion);
+       Ns::focus(Est)[wid(W)];
+       +estacion_local(Id,Ns);
+       Ns::activar(5000);
        +ventana(Id,A);
        !mostrar_ambiente(Id,A).
 
 @refrescar_ambiente[atomic]
 +!mostrar_ambiente(Id,A)
-    <- ?est::estado_estacion(E,S);
+    <- ?estacion_local(Id,Ns);
+       ?Ns::estado_estacion(E,S);
        estado(E,S)[artifact_id(A)];
-       if (est::muestra_clima(E,_,T,P,V,L,H)) { clima(T,P,V,L,H)[artifact_id(A)] }
-       if (est::humedad_suelo(Id,U,E,_)) { suelo(U)[artifact_id(A)] }.
+       if (Ns::muestra_clima(E,_,T,P,V,L,H)) { clima(T,P,V,L,H)[artifact_id(A)] }
+       if (Ns::humedad_suelo(Id,U,E,_)) { suelo(U)[artifact_id(A)] }.
 
 @alta_meteorologia[atomic]
 +!kqml_received(Ag, subscribe, meteorologia, _)
     <- +suscriptor_meteorologia(Ag);
-       ?est::estado_estacion(E,S);
-       .send(Ag,inform,estado_meteorologia(E,S));
-       if (est::muestra_clima(E,N,T,P,V,L,H)) {
-           .send(Ag,inform,medicion_meteorologica(E,N,T,P,V,L,H))
+       for (estacion_local(Id,Ns)) {
+           ?Ns::estado_estacion(E,S);
+           .send(Ag,inform,estado_meteorologia(Id,E,S));
+           if (Ns::muestra_clima(E,N,T,P,V,L,H)) {
+               .send(Ag,inform,medicion_meteorologica(Id,E,N,T,P,V,L,H))
+           }
        }.
 
 +!kqml_received(Ag,request,consultar_suelo(Id,E,Q),_)
-    <- if (est::humedad_suelo(Id,H,E,N)) {
+    <- if (estacion_local(Id,Ns) & Ns::humedad_suelo(Id,H,E,N)) {
            .send(Ag,inform,respuesta_suelo(Id,E,Q,N,H))
        } else { .send(Ag,inform,sin_suelo(Id,E,Q)) }.
 
-+est::humedad_suelo(Id,_,E,N)
++Ns::humedad_suelo(Id,_,E,N) : estacion_local(Id,Ns)
     <- !difundir(cambio_suelo(Id,E,N));
        if (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
-+est::muestra_clima(E,N,T,P,V,L,H)
-    <- !difundir(medicion_meteorologica(E,N,T,P,V,L,H));
-       for (ventana(Id,A)) { !mostrar_ambiente(Id,A); updateLogs("Medición meteorológica")[artifact_id(A)] }.
-+est::estado_estacion(E,S)
-    <- !difundir(estado_meteorologia(E,S));
-       for (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
++Ns::muestra_clima(E,N,T,P,V,L,H) : estacion_local(Id,Ns)
+    <- !difundir(medicion_meteorologica(Id,E,N,T,P,V,L,H));
+       if (ventana(Id,A)) { !mostrar_ambiente(Id,A); updateLogs("Medición meteorológica")[artifact_id(A)] }.
++Ns::estado_estacion(E,S) : estacion_local(Id,Ns)
+    <- !difundir(estado_meteorologia(Id,E,S));
+       if (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
 
 +!difundir(M) <- for (suscriptor_meteorologia(A)) { .send(A,inform,M) }.
 
