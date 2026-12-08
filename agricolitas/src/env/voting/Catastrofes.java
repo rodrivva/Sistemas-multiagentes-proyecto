@@ -22,11 +22,11 @@ import jason.asSyntax.parser.ParseException;
  * artefactos disponibles del entorno agricola.
  *
  * Umbrales sobre la media entera de los votos (0..100):
- *  - 0  .. 19 : ninguna
- *  - 20 .. 39 : sequia_extrema
- *  - 40 .. 59 : plaga_gamusinos
- *  - 60 .. 79 : tormenta_electrica
- *  - 80 .. 100: meteorito
+ *  - 0  .. 14 : ninguna
+ *  - 15 .. 39 : sequia_extrema
+ *  - 40 .. 54 : plaga_gamusinos
+ *  - 55 .. 69 : tormenta_electrica
+ *  - 70 .. 100: meteorito
  */
 public class Catastrofes extends Artifact {
 
@@ -173,13 +173,13 @@ public class Catastrofes extends Artifact {
   }
 
   private String clasificarPorUmbral(int media) {
-    if (media < 20) {
+    if (media < 15) {
       return "ninguna";
     } else if (media < 40) {
       return "sequia_extrema";
-    } else if (media < 60) {
+    } else if (media < 55) {
       return "plaga_gamusinos";
-    } else if (media < 80) {
+    } else if (media < 70) {
       return "tormenta_electrica";
     } else {
       return "meteorito";

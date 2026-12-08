@@ -120,7 +120,8 @@ filtrar_votantes([H|T], [H|R]) :-
     <- ?reg::abiertas(Ab);
        ?reg::fallidas(Fa);
        .random(Z);
-       Riesgo = math.min(100, (Ab * 15) + (Fa * 10) + math.floor(Z * 100));
+       Sesgo = math.min(10, (Ab * 4) + (Fa * 2));
+       Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
        ?elegir_voto(Opciones, Riesgo, Voto).
 
 +!registrar_incidencia[scheme(SchName), source(self)]

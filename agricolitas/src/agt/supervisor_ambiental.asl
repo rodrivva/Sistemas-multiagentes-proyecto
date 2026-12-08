@@ -164,17 +164,20 @@ puede_resolver(problema_riego, _)       :- true.
     : Objetivo \== "ninguno"
     <- .concat("cat_r", Ronda, "_meteorito", IdStr);
        .term2string(Id, IdStr);
-       !registrar_log_parcela(Objetivo, "Impacto de meteorito detectado: solicitando reinicio de parcela");
-       !notificar_incidencia(Id, reinicio_parcela, detalles(Objetivo, meteorito)).
+       !registrar_log_parcela(Objetivo, "Impacto de meteorito detectado: solicitando reinicio de parcela y analisis de radiacion");
+       !notificar_incidencia(Id, reinicio_parcela, detalles(Objetivo, meteorito));
+       .concat("cat_r", Ronda, "_radiacion", IdRadStr);
+       .term2string(IdRad, IdRadStr);
+       !notificar_incidencia(IdRad, analisis_radiacion_espacial, detalles(Objetivo, radiacion_meteorito)).
 
 +!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
     <- .random(Z);
        if (estacion_local(_, Ns) & Ns::muestra_clima(_, _, T, _, V, Ll, _)) {
-           RiesgoBase = math.min(35, math.max(0, (T - 20) + (V * 0.2) + (Ll * 0.5)))
+           Sesgo = math.min(10, math.max(-10, (T - 22) + ((V - 12) * 0.2) + (Ll * 0.5)))
        } else {
-           RiesgoBase = 15
+           Sesgo = 0
        }
-       Riesgo = math.min(100, math.floor(RiesgoBase + Z * 85));
+       Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
        ?elegir_voto(Opciones, Riesgo, Voto).
 
 { include("inc/fipa_recruiting_participant.asl") }

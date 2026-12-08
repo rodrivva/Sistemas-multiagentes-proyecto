@@ -2,9 +2,9 @@
 // Cada agente que lo incluya debe definir:
 //   +!calcular_voto_catastrofe(Ronda, Opciones, Voto)
 
-elegir_voto([H|_], Obj, H) :- H >= Obj.
-elegir_voto([_|T], Obj, V) :- elegir_voto(T, Obj, V).
 elegir_voto([H], _, H).
+elegir_voto([H, N|_], Obj, H) :- math.abs(H - Obj) <= math.abs(N - Obj).
+elegir_voto([_|T], Obj, V) :- elegir_voto(T, Obj, V).
 
 +!emitir_voto_catastrofe[scheme(S), source(self)]
     <- !esperar_votacion_abierta(10);

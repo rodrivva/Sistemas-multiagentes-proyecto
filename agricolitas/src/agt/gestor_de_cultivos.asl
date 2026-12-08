@@ -124,8 +124,8 @@ puede_resolver(reinicio_parcela, _) :- .my_name(ag_cultivo).
 
 +!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
     <- .random(Z);
-       if (urgencia(U)) { Base = U * 0.25 } else { Base = 15 }
-       Riesgo = math.min(100, math.floor(Base + Z * 85));
+       if (urgencia(U) & U >= 80) { Sesgo = 5 } else { Sesgo = 0 }
+       Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
        ?elegir_voto(Opciones, Riesgo, Voto).
 
 { include("inc/subasta_inglesa_participante.asl") } //Para meterle toda la información de subasta_inglesa

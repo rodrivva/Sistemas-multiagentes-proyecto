@@ -87,8 +87,8 @@ puede_resolver(problema_riego, _)    :- true.
 
 +!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
     <- .random(Z);
-       if (tractor::status("mantenimiento")) { Base = 35 } else { Base = 15 }
-       Riesgo = math.min(100, math.floor(Base + Z * 85));
+       if (tractor::status("mantenimiento")) { Sesgo = 10 } else { Sesgo = 0 }
+       Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
        ?elegir_voto(Opciones, Riesgo, Voto).
 
 +!ejecutar_resolucion(Id, falta_recursos, Detalles, Solicitante)
