@@ -3,6 +3,7 @@ package devices;
 import cartago.ARTIFACT_INFO;
 import cartago.Artifact;
 import cartago.INTERNAL_OPERATION;
+import cartago.LINK;
 import cartago.OPERATION;
 import cartago.OUTPORT;
 import cartago.OperationException;
@@ -40,6 +41,7 @@ public class Parcela extends Artifact {
   private long ultimaMuestra;
   private long ciclo;
   private boolean creciendo;
+  private boolean afectadaPorPlaga;
   private long ultimaActualizacion;
   private double tiempoFavorableMs;
   private int duracionMs;
@@ -100,7 +102,7 @@ public class Parcela extends Artifact {
       // Publicar el suelo tras integrar lluvia y secado, incluso sin cultivo.
       execLinkedOp("estacion-port", "publicarSuelo", id, datos[7], getObsProperty("humedad_suelo").doubleValue());
       String cultivo = getObsProperty("cultivo").stringValue();
-      if (cultivo.equals("ninguno") || getObsProperty("cosechable").booleanValue()) return;
+      if (cultivo.equals("ninguno") || getObsProperty("cosechable").booleanValue() || afectadaPorPlaga) return;
       Term nombre = ASSyntax.createString(cultivo);
       Unifier perfil = new Unifier();
       if (!ontologia.believes(ASSyntax.createLiteral("perfil_cultivo", nombre,
@@ -193,7 +195,7 @@ public class Parcela extends Artifact {
   public void aplicarCondiciones(String cultivo, int tiempoMs, double cantidadPorM2,
                                  String unidadProduccion, boolean idoneas) {
     if (!cultivo.equals(getObsProperty("cultivo").stringValue()) || cultivo.equals("ninguno")
-        || getObsProperty("cosechable").booleanValue()) return;
+        || getObsProperty("cosechable").booleanValue() || afectadaPorPlaga) return;
     if (tiempoMs <= 0 || !Double.isFinite(cantidadPorM2) || cantidadPorM2 < 0
         || unidadProduccion == null || unidadProduccion.trim().isEmpty()) {
       failed("Se necesita una duración positiva y un rendimiento válido con unidad");
@@ -305,6 +307,83 @@ public class Parcela extends Artifact {
       execLinkedOp("riego-port", "setHorario", id, horario);
     } catch (OperationException e) {
       failed("No se pudo cambiar el horario: " + e.getMessage());
+    }
+  }
+
+  // Consecuencias de catastrofes (@LINK) y operaciones de recuperacion
+
+  @LINK
+  public void reiniciarProduccion(String motivo) {
+    afectadaPorPlaga = false;
+    creciendo = false;
+    ciclo++;
+    duracionMs = 0;
+    tiempoFavorableMs = 0;
+    if (getObsProperty("regado").booleanValue()) {
+      try {
+        execLinkedOp("riego-port", "desactivar", id);
+      } catch (OperationException e) {
+        log("No se pudo desactivar el riego al reiniciar parcela " + id + ": " + e.getMessage());
+      }
+      getObsProperty("regado").updateValue(false);
+    }
+    getObsProperty("cultivo").updateValue("ninguno");
+    getObsProperty("madurez").updateValue(0);
+    getObsProperty("cosechable").updateValue(false);
+    getObsProperty("arable").updateValue(false);
+    getObsProperty("cultivable").updateValue(false);
+    getObsProperty("estado_cultivo").updateValue(
+        (motivo != null && !motivo.trim().isEmpty()) ? motivo : "Reiniciada por catastrofe");
+  }
+
+  @LINK
+  public void aplicarSequia() {
+    if (getObsProperty("regado").booleanValue()) {
+      try {
+        execLinkedOp("riego-port", "desactivar", id);
+      } catch (OperationException e) {
+        log("No se pudo desactivar el riego por sequia en " + id + ": " + e.getMessage());
+      }
+      getObsProperty("regado").updateValue(false);
+    }
+    double actual = getObsProperty("humedad_suelo").doubleValue();
+    double reducida = Math.max(5.0, actual - 35.0);
+    getObsProperty("humedad_suelo").updateValue(reducida);
+    if (!getObsProperty("cultivo").stringValue().equals("ninguno") && !afectadaPorPlaga) {
+      getObsProperty("estado_cultivo").updateValue("En riesgo por sequia");
+    }
+  }
+
+  @LINK
+  public void afectarPorPlaga(String motivo) {
+    afectadaPorPlaga = true;
+    if (creciendo) {
+      avanzar();
+      creciendo = false;
+      ciclo++;
+    }
+    getObsProperty("estado_cultivo").updateValue(
+        (motivo != null && !motivo.trim().isEmpty()) ? motivo : "Afectada por plaga de gamusinos");
+  }
+
+  @OPERATION
+  public void habilitarCultivo() {
+    afectadaPorPlaga = false;
+    getObsProperty("cultivable").updateValue(true);
+    if (getObsProperty("cultivo").stringValue().equals("ninguno")) {
+      getObsProperty("estado_cultivo").updateValue("Sin sembrar");
+    }
+  }
+
+  @OPERATION
+  public void recuperarDePlaga() {
+    afectadaPorPlaga = false;
+    if (getObsProperty("cultivo").stringValue().equals("ninguno")) {
+      getObsProperty("estado_cultivo").updateValue("Sin sembrar");
+    } else if (getObsProperty("cosechable").booleanValue()) {
+      getObsProperty("estado_cultivo").updateValue("Cosechable");
+    } else {
+      getObsProperty("estado_cultivo").updateValue("En crecimiento");
     }
   }
 }

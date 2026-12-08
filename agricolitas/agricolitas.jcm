@@ -20,6 +20,7 @@ mas agricolitas {
 
     agent ag_cultivo: gestor_de_cultivos.asl { // Chema
       focus: monitor::w.monitor_cultivos
+      focus: cat::w.catastrofes
       beliefs: urgencia(65)
     }
 
@@ -35,11 +36,13 @@ mas agricolitas {
 
     agent ag_ambiente: supervisor_ambiental.asl { // David
       focus: registro::w.monitor_cultivos
+      focus: cat::w.catastrofes
     }
 
     agent ag_recursos: gestor_de_recursos.asl { // Guillermo
       // Hecho por Chema: inventario y superficie para validar la siembra.
       focus: monitor::w.monitor_cultivos
+      focus: cat::w.catastrofes
       focus: arado::w.arado1
       focus: semilla_maiz::w.semilla_maiz
       focus: semilla_trigo::w.semilla_trigo
@@ -56,12 +59,14 @@ mas agricolitas {
 
     agent ag_incidencias: coordinador_de_incidencias.asl { // Rodrigo
       focus: reg::w.registro_incidencias
+      focus: cat::w.catastrofes
     }
 
     workspace w {
       artifact monitor_cultivos: gui.MonitorCultivos()
       // artifact c1: example.Counter(3)
       artifact registro_incidencias: gui.RegistroIncidencias("Coordinador de Incidencias")
+      artifact catastrofes: voting.Catastrofes()
       artifact estacion1: devices.EstacionMeteorologica()
       artifact estacion2: devices.EstacionMeteorologica()
       artifact riego1: devices.SistemaRiego("p1", "aspersion", 30.0, "06:00-08:00")

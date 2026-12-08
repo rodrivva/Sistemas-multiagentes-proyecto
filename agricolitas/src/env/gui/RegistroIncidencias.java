@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -53,7 +54,7 @@ public class RegistroIncidencias extends Artifact {
 
         if (mostrarGui && !GraphicsEnvironment.isHeadless()) {
             SwingUtilities.invokeLater(() -> {
-                frame = new IncidenciasFrame(titulo);
+                frame = new IncidenciasFrame(titulo, this::solicitarVotacionDesdeGui);
                 frame.setVisible(true);
             });
         }
@@ -177,6 +178,12 @@ public class RegistroIncidencias extends Artifact {
         }
     }
 
+    private void solicitarVotacionDesdeGui() {
+        beginExtSession();
+        signal("solicitar_votacion_catastrofe");
+        endExtSession();
+    }
+
     private int incrementObs(String name, int delta) {
         ObsProperty prop = getObsProperty(name);
         int updated = prop.intValue() + delta;
@@ -202,16 +209,17 @@ public class RegistroIncidencias extends Artifact {
         private final JLabel lblFallidas;
         private final Map<String, Integer> rowById = new HashMap<>();
 
-        IncidenciasFrame(String titulo) {
+        IncidenciasFrame(String titulo, Runnable onLanzarVotacion) {
             setTitle(".:: " + titulo + " (FIPA Recruiting) ::.");
             setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-            setPreferredSize(new Dimension(920, 540));
+            setPreferredSize(new Dimension(920, 560));
 
             JPanel root = new JPanel(new BorderLayout(10, 10));
             root.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
             setContentPane(root);
 
-            // Panel superior de contadores
+            // Panel superior de contadores + boton de votacion de catastrofe
+            JPanel northPanel = new JPanel(new BorderLayout(10, 8));
             JPanel statsPanel = new JPanel(new GridLayout(1, 4, 10, 0));
             lblTotal = createCounterLabel("Total: 0", new Color(45, 55, 72));
             lblAbiertas = createCounterLabel("Abiertas: 0", new Color(180, 100, 10));
@@ -221,7 +229,18 @@ public class RegistroIncidencias extends Artifact {
             statsPanel.add(lblAbiertas);
             statsPanel.add(lblResueltas);
             statsPanel.add(lblFallidas);
-            root.add(statsPanel, BorderLayout.NORTH);
+            northPanel.add(statsPanel, BorderLayout.CENTER);
+
+            JButton btnCatastrofe = new JButton("Lanzar votación de catástrofe");
+            btnCatastrofe.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+            btnCatastrofe.setFocusPainted(false);
+            btnCatastrofe.addActionListener(e -> {
+                if (onLanzarVotacion != null) {
+                    onLanzarVotacion.run();
+                }
+            });
+            northPanel.add(btnCatastrofe, BorderLayout.EAST);
+            root.add(northPanel, BorderLayout.NORTH);
 
             // Tabla de incidencias
             tableModel = new DefaultTableModel(COLUMNAS, 0) {

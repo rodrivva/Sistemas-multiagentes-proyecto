@@ -19,7 +19,7 @@
             <extends role="miembro_explotacion" />
         </role>
         <role id="gestor_cultivos">
-            <extends role="miembro_explotacion" />
+            <extends role="resolutor_incidencias" />
         </role>
         <role id="supervisor_ambiental">
             <extends role="resolutor_incidencias" />
@@ -124,6 +124,27 @@
         </mission>
     </scheme>
 
+    <!-- Esquema 4: Flujo dinámico de votación de catástrofes -->
+    <scheme id="votacion_catastrofe">
+        <goal id="gestionar_votacion_catastrofe" ds="Votacion entre agentes para determinar catastrofe">
+            <plan operator="sequence">
+                <goal id="censo_catastrofe" ds="Hacer el censo de agentes votantes" />
+                <goal id="abrir_votacion_catastrofe" ttf="10 seconds" ds="Abrir la votacion en el artefacto Catastrofes" />
+                <goal id="emitir_voto_catastrofe" ds="Emitir el voto en el artefacto Catastrofes" />
+                <goal id="cerrar_votacion_catastrofe" ds="Cerrar la votacion y evaluar umbral de catastrofe" />
+            </plan>
+        </goal>
+
+        <mission id="m_coordinar_catastrofe" min="1" max="1">
+            <goal id="censo_catastrofe" />
+            <goal id="abrir_votacion_catastrofe" />
+            <goal id="cerrar_votacion_catastrofe" />
+        </mission>
+        <mission id="m_votar_catastrofe" min="1" max="10">
+            <goal id="emitir_voto_catastrofe" />
+        </mission>
+    </scheme>
+
 </functional-specification>
 
 <normative-specification>
@@ -140,6 +161,10 @@
     <!-- Normas del esquema gestion_incidencia -->
     <norm id="n_coordinar_inc"      type="obligation" role="coord_incidencias"     mission="m_coordinar_incidencia" />
     <norm id="n_resolver_inc"       type="permission" role="resolutor_incidencias" mission="m_resolver_incidencia" />
+
+    <!-- Normas del esquema votacion_catastrofe -->
+    <norm id="n_coord_catastrofe"   type="obligation" role="coord_incidencias"     mission="m_coordinar_catastrofe" />
+    <norm id="n_votar_catastrofe"   type="obligation" role="miembro_explotacion"   mission="m_votar_catastrofe" />
 </normative-specification>
 
 </organisational-specification>

@@ -65,11 +65,31 @@ puede_resolver(problema_riego, _)    :- true.
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
 // ============================================================================
 
-+!ejecutar_resolucion(Id, averia_maquinaria, Detalles, Solicitante)
-    <- .print("[GestorRecursos] Resolviendo averia de maquinaria (", Id, "): ", Detalles);
-       // TODO (Guillermo): invocar mantenimiento/sustitucion en el artefacto de maquinaria correspondiente
++!ejecutar_resolucion(Id, averia_maquinaria, detalles(Objetivo, Motivo), Solicitante)
+    <- .print("[GestorRecursos] Resolviendo averia de maquinaria (", Id, "): ", Objetivo, " (", Motivo, ")");
+       !reparar_maquinaria_objetivo(Objetivo);
        .wait(400);
        !finalizar_incidencia(Id, averia_maquinaria, Solicitante, maquinaria_reparada).
+
++!ejecutar_resolucion(Id, averia_maquinaria, Detalles, Solicitante)
+    <- .print("[GestorRecursos] Resolviendo averia de maquinaria (", Id, "): ", Detalles);
+       .wait(400);
+       !finalizar_incidencia(Id, averia_maquinaria, Solicitante, maquinaria_reparada).
+
++!reparar_maquinaria_objetivo(Objetivo)
+    : joined(w, WId)
+    <- if (.string(Objetivo)) { ObjStr = Objetivo } else { .term2string(Objetivo, ObjStr) }
+       lookupArtifact(ObjStr, MaqId)[wid(WId)];
+       hacerMantenimiento[artifact_id(MaqId)];
+       .print("[GestorRecursos] Mantenimiento completado en ", ObjStr, " -> operativa.").
+-!reparar_maquinaria_objetivo(Objetivo)[error_msg(Msg)]
+    <- .print("[GestorRecursos] Aviso al reparar ", Objetivo, ": ", Msg).
+
++!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
+    <- .random(Z);
+       if (tractor::status("mantenimiento")) { Sesgo = 10 } else { Sesgo = 0 }
+       Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
+       ?elegir_voto(Opciones, Riesgo, Voto).
 
 +!ejecutar_resolucion(Id, falta_recursos, Detalles, Solicitante)
     <- .print("[GestorRecursos] Suministrando recursos faltantes (", Id, "): ", Detalles);
@@ -93,6 +113,7 @@ puede_resolver(problema_riego, _)    :- true.
 // Hecho por Chema: reserva, compensación y cierre del proceso de siembra.
 { include("inc/siembra_participante.asl") }
 { include("inc/fipa_recruiting_participant.asl") }
+{ include("inc/votacion_catastrofes.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
 { include("$moise/asl/org-obedient.asl") }

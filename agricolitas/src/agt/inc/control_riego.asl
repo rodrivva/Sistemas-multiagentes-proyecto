@@ -37,3 +37,7 @@
 +!kqml_received(A,inform,sin_suelo(Id,E,Q),_)
     : proveedor(A,"humedad_suelo") & pendiente_suelo(Id,Q) & P::id(Id)
     <- -pendiente_suelo(Id,Q); if (P::regado(true)) { P::finRiego }.
+
+// Descarta respuestas tardias u obsoletas cuando ya cambio la consulta o el estado de la parcela.
++!kqml_received(_, inform, respuesta_suelo(_, _, _, _, _), _).
++!kqml_received(_, inform, sin_suelo(_, _, _), _).

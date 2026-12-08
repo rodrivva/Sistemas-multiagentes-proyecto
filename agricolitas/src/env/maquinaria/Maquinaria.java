@@ -1,6 +1,7 @@
 package maquinaria;
 
 import cartago.Artifact;
+import cartago.LINK;
 import cartago.OPERATION;
 
 public abstract class Maquinaria extends Artifact {
@@ -63,5 +64,11 @@ public abstract class Maquinaria extends Artifact {
   public void hacerMantenimiento() {
     getObsProperty("km_recorridos").updateValue(0.0);
     getObsProperty("status").updateValue("operativa");
+  }
+
+  @LINK
+  public void provocarAveria() {
+    getObsProperty("status").updateValue("mantenimiento");
+    log("Averia provocada por catastrofe: la maquinaria requiere mantenimiento");
   }
 }
