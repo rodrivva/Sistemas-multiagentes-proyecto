@@ -53,12 +53,12 @@ public class MonitorCultivos extends RegistroParcelas {
     public void registrarParcela(String parcela, String idVisible, String cultivo, int madurez,
                                  String estado, String produccion) {
         validarMadurez(madurez);
-        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null);
+        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null, null);
         if (fila == null) {
-            fila = defineObsProperty("parcela_monitor", parcela, idVisible, cultivo, madurez, estado, produccion);
+            fila = defineObsProperty("parcela_monitor", parcela, idVisible, cultivo, madurez, estado, produccion, "Sin dato");
             registrarEvento(idVisible, "Parcela registrada");
         } else {
-            fila.updateValues(parcela, idVisible, cultivo, madurez, estado, produccion);
+            fila.updateValues(parcela, idVisible, cultivo, madurez, estado, produccion, fila.stringValue(6));
         }
         publicarParcela(fila);
     }
@@ -80,14 +80,24 @@ public class MonitorCultivos extends RegistroParcelas {
         if (cambiaEstado) {
             registrarEvento(fila.stringValue(1), estado + " · " + (estado.equals("Cosechada") ? produccion : cultivo));
         }
-        fila.updateValues(parcela, fila.stringValue(1), cultivo, fila.intValue(3), estado, produccion);
+        fila.updateValues(parcela, fila.stringValue(1), cultivo, fila.intValue(3), estado, produccion, fila.stringValue(6));
+        publicarParcela(fila);
+    }
+
+    @OPERATION
+    public void actualizarRiego(String parcela, boolean activo) {
+        ObsProperty fila = parcelaRegistrada(parcela);
+        String estado = activo ? "Encendido" : "Apagado";
+        if (estado.equals(fila.stringValue(6))) return;
+        fila.updateValue(6, estado);
+        registrarEvento(fila.stringValue(1), "Riego " + estado);
         publicarParcela(fila);
     }
 
     @OPERATION
     public void registrarSolicitud(String id, String parcela, String cultivo, String requisitos) {
         if (buscarSolicitud(id) != null) return;
-        ObsProperty filaParcela = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null);
+        ObsProperty filaParcela = getObsPropertyByTemplate("parcela_monitor", parcela, null, null, null, null, null, null);
         String visible = filaParcela == null ? parcela : filaParcela.stringValue(1);
         publicarSolicitud(defineObsProperty("solicitud_monitor", id, visible, cultivo,
                 "Pendiente", requisitos, "—", "—"));
@@ -121,7 +131,7 @@ public class MonitorCultivos extends RegistroParcelas {
     }
 
     private ObsProperty parcelaRegistrada(String clave) {
-        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", clave, null, null, null, null, null);
+        ObsProperty fila = getObsPropertyByTemplate("parcela_monitor", clave, null, null, null, null, null, null);
         if (fila == null) failed("Parcela desconocida: " + clave);
         return fila;
     }
@@ -139,7 +149,7 @@ public class MonitorCultivos extends RegistroParcelas {
     private void publicarParcela(ObsProperty fila) {
         if (conVentana) {
             String clave = fila.stringValue(0);
-            Object[] datos = Arrays.copyOfRange(fila.getValues(), 1, 6);
+            Object[] datos = Arrays.copyOfRange(fila.getValues(), 1, 7);
             SwingUtilities.invokeLater(() -> ventana.mostrarParcela(clave, datos));
         }
     }

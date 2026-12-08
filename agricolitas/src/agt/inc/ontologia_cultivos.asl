@@ -65,3 +65,9 @@ equipos_labor(cosecha,L,E) :- .member(recurso(tractor,T),L) & .member(recurso(re
 duracion_labor(Tipo,Area,L,E,Seg) :- .number(Area) & Area > 0 & (Area - Area) == 0
     & equipos_labor(Tipo,L,E) & E > 0 & rendimiento_labor(Tipo,R) & R > 0
     & Redondeo = 0 - math.floor(0 - Area / (E * R)) & .max([1,Redondeo],Seg).
+
+puede_regar(P,E,C) :- estacion_riego(E,"activa") & clima_riego(E,_,_,_,_,0,_)
+    & P::cosechable(false) & P::cultivo(C) & humedad_suelo_cultivo(C,_,_).
+
+iniciar_riego(C,H) :- humedad_suelo_cultivo(C,Min,_) & H < Min.
+detener_riego(C,H) :- humedad_suelo_cultivo(C,_,Max) & H >= Max.

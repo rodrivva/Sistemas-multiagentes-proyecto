@@ -2,6 +2,7 @@
 // Cada namespace identifica una parcela. La primera percepción carga la fila completa.
 +P::estado_cultivo(_) <- !evaluar_riego(P); !refrescar_parcela(P).
 +P::ultima_cosecha(_, _, _) <- !refrescar_parcela(P).
++P::regado(_) <- !refrescar_parcela(P).
 +P::madurez(_) <- !refrescar_parcela(P).
 
 @refrescar_monitor[atomic]
@@ -21,7 +22,8 @@
        } else {
            monitor::actualizarEstado(Clave, C, E, Produccion);
            monitor::actualizarMadurez(Clave, M)
-       }.
+       }
+       ?P::regado(R); monitor::actualizarRiego(Clave,R).
 +!refrescar_parcela(_).
 
 // Hecho por Chema: registrar la solicitud explícitamente antes de recibir respuestas.

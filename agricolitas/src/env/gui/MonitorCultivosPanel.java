@@ -11,7 +11,7 @@ import javax.swing.table.TableCellRenderer;
 
 /** Ventana de consulta. Todos sus métodos se ejecutan en el hilo de eventos de Swing. */
 public class MonitorCultivosPanel extends JFrame {
-    private final Filas parcelas = new Filas("Parcela", "Cultivo actual", "Madurez", "Estado", "Última producción");
+    private final Filas parcelas = new Filas("Parcela", "Cultivo actual", "Madurez", "Estado", "Última producción", "Riego");
     private final Filas solicitudes = new Filas("Solicitud", "Parcela", "Cultivo", "Estado", "Requisitos", "Asignados", "Motivo");
     private final JTextArea actividad = new JTextArea(8, 80);
 

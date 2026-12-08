@@ -44,47 +44,51 @@ puede_resolver(problema_riego, _)       :- true.
        .print("[SupervisorAmbiental] Iniciado y registrado en DF para incidencias ambientales.").
 
 +!iniciar_meteorologia
-    <- est::activar(5000);
-       ?est::status(S);
-       ?est::medicion(T,P,V,Ll,H);
-       const::updateWeatherData(S,T,P,V,Ll,H).
+    <- est::activar(5000).
 
 +!registrar_meteorologia
-    <- .df_register("meteorologia");
-       .print("[SupervisorAmbiental] registrado en actividades de meteorología").
+    <- .df_register("humedad_suelo"); .df_register("meteorologia").
 
+@abrir_monitor[atomic]
++registro::alta_parcela(_,Nombre,Id,"lista") : not ventana(Id,_)
+    <- .concat("monitor_",Nombre,Artefacto);
+       ?joined(w,W);
+       makeArtifact(Artefacto,"gui.ConstantesAmbientales",[Nombre,Id],A)[wid(W)];
+       +ventana(Id,A);
+       !mostrar_ambiente(Id,A).
 
-// implementado por Chema
-// La suscripción entrega las lecturas disponibles de la sesión actual.
+@refrescar_ambiente[atomic]
++!mostrar_ambiente(Id,A)
+    <- ?est::estado_estacion(E,S);
+       estado(E,S)[artifact_id(A)];
+       if (est::muestra_clima(E,_,T,P,V,L,H)) { clima(T,P,V,L,H)[artifact_id(A)] }
+       if (est::humedad_suelo(Id,U,E,_)) { suelo(U)[artifact_id(A)] }.
+
 @alta_meteorologia[atomic]
-+!kqml_received(Suscriptor, subscribe, meteorologia, _MsgId)
-    <- +suscriptor_meteorologia(Suscriptor);
-       ?est::estado_estacion(E, S);
-       .send(Suscriptor, inform, estado_meteorologia(E, S));
++!kqml_received(Ag, subscribe, meteorologia, _)
+    <- +suscriptor_meteorologia(Ag);
+       ?est::estado_estacion(E,S);
+       .send(Ag,inform,estado_meteorologia(E,S));
        if (est::muestra_clima(E,N,T,P,V,L,H)) {
-           .send(Suscriptor, inform, medicion_meteorologica(E,N,T,P,V,L,H))
-       }
-       for (est::humedad_suelo(Id,Suelo,E,M)) {
-           .send(Suscriptor, inform, lectura_suelo(E,M,Id,Suelo))
+           .send(Ag,inform,medicion_meteorologica(E,N,T,P,V,L,H))
        }.
 
-// Los tres flujos conservan la sesión y los números asignados en la estación.
-+est::humedad_suelo(Id,H,E,N) <- !difundir(lectura_suelo(E,N,Id,H)).
-+est::muestra_clima(E,N,T,P,V,L,H) <- !difundir(medicion_meteorologica(E,N,T,P,V,L,H)).
-+est::estado_estacion(E,S) <- !difundir(estado_meteorologia(E,S)).
++!kqml_received(Ag,request,consultar_suelo(Id,E,Q),_)
+    <- if (est::humedad_suelo(Id,H,E,N)) {
+           .send(Ag,inform,respuesta_suelo(Id,E,Q,N,H))
+       } else { .send(Ag,inform,sin_suelo(Id,E,Q)) }.
 
-+!difundir(Mensaje)
-    <- for (suscriptor_meteorologia(Destinatario)) {
-           .send(Destinatario, inform, Mensaje)
-       }.
++est::humedad_suelo(Id,_,E,N)
+    <- !difundir(cambio_suelo(Id,E,N));
+       if (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
++est::muestra_clima(E,N,T,P,V,L,H)
+    <- !difundir(medicion_meteorologica(E,N,T,P,V,L,H));
+       for (ventana(Id,A)) { !mostrar_ambiente(Id,A); updateLogs("Medición meteorológica")[artifact_id(A)] }.
++est::estado_estacion(E,S)
+    <- !difundir(estado_meteorologia(E,S));
+       for (ventana(Id,A)) { !mostrar_ambiente(Id,A) }.
 
-+est::medicion(T,P,V,L,H)
-    <- ?est::status(S);
-       const::updateWeatherData(S,T,P,V,L,H);
-       const::updateLogs("Log de medición enviado").
-
-+est::status(S)
-    <- if (est::medicion(T,P,V,L,H)) { const::updateWeatherData(S,T,P,V,L,H) }.
++!difundir(M) <- for (suscriptor_meteorologia(A)) { .send(A,inform,M) }.
 
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
 // ============================================================================

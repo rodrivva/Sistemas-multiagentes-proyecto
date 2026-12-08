@@ -68,16 +68,7 @@
 // Reacciones a los resultados del protocolo FIPA Recruiting
 // ============================================================================
 
-+!suscribir_meteorologia : play(AgAmb, supervisor_ambiental, _)
-    <- .df_subscribe("meteorologia");
-       .send(AgAmb, subscribe, meteorologia);
-       .print("Suscrito al canal de meteorologia con ", AgAmb).
-
-+!suscribir_meteorologia
-    <- .df_subscribe("meteorologia");
-       .send(ag_ambiente, subscribe, meteorologia);
-       .print("[GestorCultivos] se ha suscrito en el canal de meteorologia").
-
+{ include("inc/descubrir_mediciones.asl") }
 
 +incidencia_asignada(Id, AgenteReclutado)
     <- .print("[GestorCultivos] Incidencia ", Id, " asignada a ", AgenteReclutado, ".").
