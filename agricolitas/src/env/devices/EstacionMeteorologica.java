@@ -150,6 +150,29 @@ public class EstacionMeteorologica extends Artifact {
 
   }
 
+  // Inyeccion directa de un episodio climatico extremo desde el artefacto Catastrofes
+  @LINK
+  public void inyectarEventoClimatico(int t, int p, int v, int ll, int h) {
+    if (ll > 0) {
+      lluviaAcumulada += ll;
+    }
+    if (hasObsProperty("muestra_clima")) {
+      getObsProperty("muestra_clima").updateValues(sesion, ++numeroMuestra, t, p, v, ll, h);
+    } else {
+      defineObsProperty("muestra_clima", sesion, ++numeroMuestra, t, p, v, ll, h);
+    }
+    getObsProperty("temperatura").updateValue((double) t);
+    getObsProperty("presion").updateValue((double) p);
+    getObsProperty("viento").updateValue((double) v);
+    getObsProperty("lluvia").updateValue((double) ll);
+    getObsProperty("humedad").updateValue((double) h);
+    if (hasObsProperty("medicion")) {
+      getObsProperty("medicion").updateValues(t, (double) p, (double) v, (double) ll, h);
+    } else {
+      defineObsProperty("medicion", t, (double) p, (double) v, (double) ll, h);
+    }
+  }
+
 }
 
 

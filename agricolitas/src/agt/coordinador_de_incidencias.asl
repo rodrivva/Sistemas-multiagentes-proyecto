@@ -13,6 +13,19 @@ filtrar_candidatos([H|T], Solicitante, Yo, R) :-
 filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
     H \== Solicitante & H \== Yo & filtrar_candidatos(T, Solicitante, Yo, R).
 
+// Configuracion de votacion de catastrofes (solo los 4 agentes del proyecto)
+ronda_catastrofe_seq(0).
+opciones_catastrofe([0, 20, 40, 60, 80, 100]).
+timeout_catastrofe(5000).
+es_postor_auxiliar(ag_cultivo2).
+es_postor_auxiliar(ag_cultivo3).
+
+filtrar_votantes([], []).
+filtrar_votantes([H|T], R) :-
+    (es_postor_auxiliar(H) | .member(H, T)) & filtrar_votantes(T, R).
+filtrar_votantes([H|T], [H|R]) :-
+    not es_postor_auxiliar(H) & not .member(H, T) & filtrar_votantes(T, R).
+
 /* Initial goals */
 
 !start.
@@ -30,7 +43,85 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
     <- .print("Ejecutando inicializar_coordinador en esquema ", S);
        .df_register("coordinador_incidencias");
        .print("Agente coordinador_de_incidencias iniciado y registrado en DF.");
-       reg::logEvento("Coordinador de incidencias iniciado.").
+       reg::logEvento("Coordinador de incidencias iniciado. Primera votacion de catastrofe en 10s.");
+       !!lanzar_votacion_inicial.
+
+// ============================================================================
+// Coordinacion del esquema dinamico MOISE: votacion_catastrofe
+// ============================================================================
+
++!lanzar_votacion_inicial
+    <- .wait(10000);
+       !iniciar_votacion_catastrofe.
+
++reg::solicitar_votacion_catastrofe
+    <- .print("[Coordinador] Solicitud manual de votacion de catastrofe desde la GUI.");
+       !iniciar_votacion_catastrofe.
+
+@iniciar_votacion_cat[atomic]
++!iniciar_votacion_catastrofe
+    : not votacion_catastrofe_activa(_)
+      & group(expl1, explotacion, GrId)
+      & joined(o, OrgWId)
+    <- ?ronda_catastrofe_seq(N);
+       Siguiente = N + 1;
+       -+ronda_catastrofe_seq(Siguiente);
+       .concat("sch_cat_", Siguiente, SchStr);
+       .term2string(SchName, SchStr);
+       +votacion_catastrofe_activa(SchName);
+       createScheme(SchName, votacion_catastrofe, SchId)[wid(OrgWId)];
+       focus(SchId)[wid(OrgWId)];
+       addScheme(SchName)[artifact_id(GrId)];
+       .concat("Esquema dinamico de votacion creado: ", SchStr, Msg);
+       reg::logEvento(Msg);
+       .print("[Coordinador] Esquema dinamico ", SchName, " creado para votacion de catastrofe.").
+
++!iniciar_votacion_catastrofe
+    <- .print("[Coordinador] Ya hay una votacion de catastrofes en curso o la organizacion no esta lista.");
+       reg::logEvento("Votacion ignorada: ya hay una ronda de catastrofe en curso.").
+
++!censo_catastrofe[scheme(S), source(self)]
+    <- .findall(A, play(A, _, expl1), Todos);
+       ?filtrar_votantes(Todos, Censo);
+       -+censo_catastrofe_actual(Censo);
+       .print("[Coordinador] Censo de votacion (", S, "): ", Censo).
+
++!abrir_votacion_catastrofe[scheme(S), source(self)]
+    <- ?censo_catastrofe_actual(Censo);
+       ?opciones_catastrofe(Opciones);
+       ?timeout_catastrofe(Timeout);
+       cat::open(Opciones, Censo, Timeout);
+       .term2string(Censo, CensoStr);
+       .concat("Votacion de catastrofe abierta (", S, ") -> votantes=", CensoStr, Msg);
+       reg::logEvento(Msg).
+
++!cerrar_votacion_catastrofe[scheme(S), source(self)]
+    <- cat::close;
+       ?cat::ronda(Ronda);
+       ?cat::result(Media);
+       ?cat::catastrofe(Cat);
+       ?cat::objetivo_catastrofe(Obj);
+       .concat("Votacion ronda ", Ronda, " cerrada -> media=", Media,
+               ", catastrofe=", Cat, ", objetivo=", Obj, Msg);
+       reg::logEvento(Msg);
+       .print("[Coordinador] ", Msg);
+       !!retirar_esquema_catastrofe(S).
+
++!retirar_esquema_catastrofe(SchName)
+    : scheme(SchName, _, SchId)
+    <- .wait(200);
+       -votacion_catastrofe_activa(SchName);
+       destroy[artifact_id(SchId)];
+       .print("[Coordinador] Esquema de votacion ", SchName, " cerrado y destruido.").
++!retirar_esquema_catastrofe(SchName)
+    <- -votacion_catastrofe_activa(SchName).
+
++!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
+    <- ?reg::abiertas(Ab);
+       ?reg::fallidas(Fa);
+       .random(Z);
+       Riesgo = math.min(100, (Ab * 15) + (Fa * 10) + math.floor(Z * 100));
+       ?elegir_voto(Opciones, Riesgo, Voto).
 
 +!registrar_incidencia[scheme(SchName), source(self)]
     : incidencia_de_esquema(SchName, Id)
@@ -206,6 +297,7 @@ filtrar_candidatos([H|T], Solicitante, Yo, [H|R]) :-
        .term2string(Motivo, MotivoStr);
        reg::marcarFallida(Id, MotivoStr).
 
+{ include("inc/votacion_catastrofes.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
 { include("$moise/asl/org-obedient.asl") }

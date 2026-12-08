@@ -4,6 +4,8 @@
 
 /* Initial beliefs and rules */
 
+puede_resolver(reinicio_parcela, _) :- .my_name(ag_cultivo).
+
 { include("inc/ontologia_cultivos.asl") }
 !start.
 
@@ -21,14 +23,15 @@
 +!vincular_monitorizacion[scheme(S), source(self)]
     <- .print("Ejecutando vincular_monitorizacion en esquema ", S);
        if (.my_name(ag_cultivo)) {
+           .df_register("incidencia(reinicio_parcela)");
            !suscribir_meteorologia
        }.
 
 +!supervisar_ciclo_cultivo[scheme(S), source(self)]
     <- .print("Ejecutando supervisar_ciclo_cultivo en esquema ", S);
        if (.my_name(ag_cultivo)) {
-           !evaluar_parcelas;
-           !!probar_incidencias
+           !evaluar_parcelas
+           // !!probar_incidencias
        }.
 
 // Hecho por Chema: recuperar también parcelas ya maduras al iniciar la supervisión.
@@ -37,16 +40,16 @@
        !revisar_siembra;
        for (P::id(_)) { !evaluar_riego(P) }.
 
-// La vinculación ya se realizó en el objetivo organizativo anterior.
-+!probar_incidencias
-    <- if (.my_name(ag_cultivo)) {
-           .wait(1000);
-           !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
-           .wait(1000);
-           !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
-           .wait(1000);
-           !notificar_incidencia(inc_3, incidencia_desconocida, detalles(parcela1, sin_proveedor))
-       }.
+// Bloque de prueba inicial comentado para priorizar las incidencias de catastrofes
+// +!probar_incidencias
+//     <- if (.my_name(ag_cultivo)) {
+//            .wait(1000);
+//            !notificar_incidencia(inc_1, averia_maquinaria, detalles(tractor1, parcela1));
+//            .wait(1000);
+//            !notificar_incidencia(inc_2, sequia, detalles(parcela1, humedad_baja));
+//            .wait(1000);
+//            !notificar_incidencia(inc_3, incidencia_desconocida, detalles(parcela1, sin_proveedor))
+//        }.
 
 // Esquema dinamico cosecha_parcela al iniciar solicitud de cosecha
 +solicitud_pendiente(cosecha(N), Parcela, _Cultivo, _Requisitos)
@@ -73,11 +76,57 @@
 +incidencia_asignada(Id, AgenteReclutado)
     <- .print("[GestorCultivos] Incidencia ", Id, " asignada a ", AgenteReclutado, ".").
 
++incidencia_resuelta(Id, sequia, Resultado, Resolutor)
+    : incidencia_parcela(Id, Objetivo)
+    <- -incidencia_parcela(Id, Objetivo);
+       .print("[GestorCultivos] Incidencia ", Id, " (sequia) resuelta por ", Resolutor, " -> ", Resultado);
+       .term2string(P, Objetivo);
+       P::setCaudalRiego(45.0);
+       !evaluar_riego(P).
+
++incidencia_resuelta(Id, plaga, Resultado, Resolutor)
+    : incidencia_parcela(Id, Objetivo)
+    <- -incidencia_parcela(Id, Objetivo);
+       .print("[GestorCultivos] Incidencia ", Id, " (plaga) resuelta por ", Resolutor, " -> ", Resultado);
+       .term2string(P, Objetivo);
+       P::recuperarDePlaga.
+
 +incidencia_resuelta(Id, Tipo, Resultado, Resolutor)
     <- .print("[GestorCultivos] Incidencia ", Id, " (", Tipo, ") resuelta por ", Resolutor, " -> ", Resultado).
 
 +incidencia_fallida(Id, Motivo)
     <- .print("[GestorCultivos] No se pudo resolver la incidencia ", Id, ". Motivo: ", Motivo).
+
+// ============================================================================
+// Reacciones y resolucion frente al artefacto Catastrofes
+// ============================================================================
+
++cat::catastrofe_ocurrida(Ronda, "sequia_extrema", _Media, Objetivo)
+    : .my_name(ag_cultivo) & Objetivo \== "ninguno"
+    <- .concat("cat_r", Ronda, "_sequia", IdStr);
+       .term2string(Id, IdStr);
+       +incidencia_parcela(Id, Objetivo);
+       !notificar_incidencia(Id, sequia, detalles(Objetivo, sequia_extrema)).
+
++cat::catastrofe_ocurrida(Ronda, "plaga_gamusinos", _Media, Objetivo)
+    : .my_name(ag_cultivo) & Objetivo \== "ninguno"
+    <- .concat("cat_r", Ronda, "_plaga", IdStr);
+       .term2string(Id, IdStr);
+       +incidencia_parcela(Id, Objetivo);
+       !notificar_incidencia(Id, plaga, detalles(Objetivo, plaga_gamusinos)).
+
++!ejecutar_resolucion(Id, reinicio_parcela, detalles(Objetivo, _Motivo), Solicitante)
+    <- .print("[GestorCultivos] Recuperando y reiniciando parcela (", Id, "): ", Objetivo);
+       if (.string(Objetivo)) { .term2string(P, Objetivo) } else { P = Objetivo }
+       P::habilitarCultivo;
+       P::arar;
+       !finalizar_incidencia(Id, reinicio_parcela, Solicitante, parcela_reiniciada_y_arada).
+
++!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
+    <- .random(Z);
+       if (urgencia(U)) { Base = U * 0.25 } else { Base = 15 }
+       Riesgo = math.min(100, math.floor(Base + Z * 85));
+       ?elegir_voto(Opciones, Riesgo, Voto).
 
 { include("inc/subasta_inglesa_participante.asl") } //Para meterle toda la información de subasta_inglesa
 // Hecho por Chema: una espera independiente por reserva, fuera de planes atómicos.
@@ -96,6 +145,8 @@
 { include("inc/monitor_cultivos.asl") }
 { include("inc/control_riego.asl") }
 { include("inc/fipa_recruiting_initiator.asl") }
+{ include("inc/fipa_recruiting_participant.asl") }
+{ include("inc/votacion_catastrofes.asl") }
 { include("$jacamo/templates/common-cartago.asl") }
 { include("$jacamo/templates/common-moise.asl") }
 { include("$moise/asl/org-obedient.asl") }
