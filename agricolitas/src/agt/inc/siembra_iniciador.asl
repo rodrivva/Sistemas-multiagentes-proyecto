@@ -44,6 +44,8 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
               | (siembra_estado(Id,esperando) & not siembra_temporizador(Id)))) {
            .send(ag_recursos,request,solicitud_siembra(Id,P,C,L));
            !!vigilar_siembra(Id)
+       } elif (siembra_estado(Id,ejecutando)) {
+           !!vigilar_siembra(Id)
        } elif (siembra_estado(Id,cerrando) & siembra_resultado(Id,Acto,Contenido)) {
            .send(ag_recursos,Acto,Contenido);
            !!vigilar_siembra(Id)
@@ -60,20 +62,22 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
 +!kqml_received(ag_recursos,inform,reserva_siembra(Id,ok,L),_)
     : siembra_estado(Id,aceptada) & siembra_peticion(Id,P,C,L)
     <- -siembra_estado(Id,_); +siembra_estado(Id,ejecutando);
-       !traza_siembra(Id,"Recursos confirmados; preparación y plantación");
-       !!ejecutar_siembra(Id,P,C).
+       !!ejecutar_siembra(Id,P,C,L).
 
-+!ejecutar_siembra(Id,P,C)
-    <- ?parcela_sembrable(P);
++!ejecutar_siembra(Id,P,C,L)
+    <- !temporizar_labor(siembra,Id,P,C,L);
+       ?siembra_activa(P,Id); ?siembra_estado(Id,ejecutando);
+       ?parcela_sembrable(P);
        P::prepararYSembrar(C);
        !terminar_siembra(Id,inform,resultado_siembra(Id,sembrada)).
 
--!ejecutar_siembra(Id,_,_)[error_msg(Motivo)]
+-!ejecutar_siembra(Id,_,_,_)[error_msg(Motivo)]
     <- !terminar_siembra(Id,failure,resultado_siembra(Id,Motivo)).
 
 @resultado_siembra[atomic]
 +!terminar_siembra(Id,Acto,Contenido)
-    <- +siembra_resultado(Id,Acto,Contenido);
+    <- -labor_en_curso(Id,_,_,_,_,_,_,_);
+       +siembra_resultado(Id,Acto,Contenido);
        -siembra_estado(Id,_); +siembra_estado(Id,cerrando);
        .send(ag_recursos,Acto,Contenido);
        !traza_siembra(Id,Contenido).

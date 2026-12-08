@@ -43,6 +43,8 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
               | cosecha_estado(Id,devolviendo))) {
            .send(ag_recursos,request,solicitud_cosecha(Id,P,C,L));
            !!vigilar_cosecha(Id)
+       } elif (cosecha_estado(Id,ejecutando)) {
+           !!vigilar_cosecha(Id)
        } elif (cosecha_estado(Id,cerrando) & cosecha_resultado(Id,Acto,Contenido)) {
            .send(ag_recursos,Acto,Contenido);
            !!vigilar_cosecha(Id)
@@ -59,20 +61,24 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
     : cosecha_estado(Id,aceptada) & cosecha_peticion(Id,P,C,L)
     <- -cosecha_estado(Id,_); +cosecha_estado(Id,ejecutando);
        +asignacion_cosecha(Id,P,L);
-       !!cosechar_parcela(Id,P,C).
+       !!cosechar_parcela(Id,P,C,L).
 
 // Hecho por Chema: se comprueba el cultivo esperado antes de realizar la operación.
-+!cosechar_parcela(Id,P,C)
-    <- P::cosechar(C);
++!cosechar_parcela(Id,P,C,L)
+    <- !temporizar_labor(cosecha,Id,P,C,L);
+       ?cosecha_activa(P,Id); ?cosecha_estado(Id,ejecutando);
+       ?P::cultivo(C); ?parcela_cosechable(P);
+       P::cosechar(C);
        +resultado_cosecha(Id,cosechada);
        !terminar_cosecha(Id,inform,resultado_cosecha(Id,cosechada)).
--!cosechar_parcela(Id,P,_)[error_msg(Motivo)]
+-!cosechar_parcela(Id,P,_,_)[error_msg(Motivo)]
     <- +resultado_cosecha(Id,fallo_parcela(P,Motivo));
        !terminar_cosecha(Id,failure,resultado_cosecha(Id,Motivo)).
 
 @resultado_cosecha_guardado[atomic]
 +!terminar_cosecha(Id,Acto,Contenido)
-    <- +cosecha_resultado(Id,Acto,Contenido);
+    <- -labor_en_curso(Id,_,_,_,_,_,_,_);
+       +cosecha_resultado(Id,Acto,Contenido);
        -cosecha_estado(Id,_); +cosecha_estado(Id,cerrando);
        !traza_cosecha(Id,Contenido);
        .send(ag_recursos,Acto,Contenido).

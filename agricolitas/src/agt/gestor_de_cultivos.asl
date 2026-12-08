@@ -89,6 +89,17 @@
     <- .print("[GestorCultivos] No se pudo resolver la incidencia ", Id, ". Motivo: ", Motivo).
 
 { include("inc/subasta_inglesa_participante.asl") } //Para meterle toda la información de subasta_inglesa
+// Hecho por Chema: una espera independiente por reserva, fuera de planes atómicos.
++!temporizar_labor(Tipo,Id,P,C,L)
+    <- ?P::area(Area);
+       ?duracion_labor(Tipo,Area,L,Equipos,Seg);
+       .time(H,M,S);
+       +labor_en_curso(Id,P,Tipo,C,L,Equipos,hora(H,M,S),Seg);
+       .term2string(Id,Clave);
+       .concat(P," · ",Equipos," equipo(s) · ",Seg," s",Detalle);
+       monitor::registrarEvento(Clave,Detalle);
+       .wait(Seg * 1000).
+
 { include("inc/cosecha_iniciador.asl") }
 { include("inc/siembra_iniciador.asl") }
 { include("inc/monitor_cultivos.asl") }

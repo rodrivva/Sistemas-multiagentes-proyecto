@@ -6,9 +6,13 @@
 
 @refrescar_monitor[atomic]
 +!refrescar_parcela(P)
-    : parcela_habilitada(P) & P::id(Id) & P::cultivo(C) & P::madurez(M) & P::estado_cultivo(E)
+    : parcela_habilitada(P) & P::id(Id) & P::cultivo(Actual) & P::madurez(M) & P::estado_cultivo(Base)
       & P::ultima_cosecha(Ultimo, Cantidad, Unidad)
     <- .term2string(P, Clave);
+       if (labor_en_curso(_,P,Tipo,C,_,_,_,_)) {
+           if (Tipo == siembra) { E = "Sembrando" } else { E = "Recolectando" }
+       } elif (espera_maquinaria(P)) { E = "Esperando recursos"; C = Actual }
+       else { E = Base; C = Actual }
        if (Unidad == "") { Produccion = "Sin dato" }
        else { .concat(Ultimo, " · ", Cantidad, " ", Unidad, Produccion) }
        if (not parcela_en_monitor(P)) {
@@ -68,7 +72,7 @@
 
 // Hecho por Chema: mostrar las esperas y el cierre de la reserva de recolección.
 +cosecha_estado(Id,esperando)
-    <- .term2string(Id,Clave);
+    <- ?cosecha_peticion(Id,P,_,_); !refrescar_parcela(P); .term2string(Id,Clave);
        monitor::actualizarSolicitud(Clave,"Esperando recursos","Reintento en cinco segundos").
 +cosecha_estado(Id,cerrando)
     <- .term2string(Id,Clave);
@@ -76,3 +80,10 @@
 +cosecha_estado(Id,devolviendo)
     <- .term2string(Id,Clave);
        monitor::actualizarSolicitud(Clave,"Devolución pendiente","Compensando reserva fallida").
+
+espera_maquinaria(P) :- siembra_activa(P,I) & siembra_estado(I,F) & .member(F,[solicitada,aceptada,esperando]).
+espera_maquinaria(P) :- cosecha_activa(P,I) & cosecha_estado(I,F) & .member(F,[solicitada,aceptada,esperando]).
++labor_en_curso(_,P,_,_,_,_,_,_) <- !refrescar_parcela(P).
+-labor_en_curso(_,P,_,_,_,_,_,_) <- !refrescar_parcela(P).
++siembra_estado(I,_) : siembra_peticion(I,P,_,_) <- !refrescar_parcela(P).
++cosecha_estado(I,solicitada) : cosecha_peticion(I,P,_,_) <- !refrescar_parcela(P).

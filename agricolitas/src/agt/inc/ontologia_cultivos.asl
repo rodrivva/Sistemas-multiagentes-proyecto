@@ -53,3 +53,15 @@ lote_cosecha(C, Area, Lista) :-
     & Unidades = 0 - math.floor(0 - Area / 10000)
     & Unidades > 0 & Unidades <= 2147483647
     & requisitos_cosecha(C, Base) & escalar_siembra(Base, Unidades, Lista).
+
+// Hecho por Chema: rendimiento simulado en m² por segundo y equipo completo.
+rendimiento_labor(siembra,250).
+rendimiento_labor(cosecha,500).
+equipos_labor(siembra,L,E) :- .member(recurso(tractor,T),L) & .member(recurso(arado,A),L)
+    & .min([T,A],E).
+equipos_labor(cosecha,L,E) :- .member(recurso(tractor,T),L) & .member(recurso(remolque,R),L)
+    & .member(recurso(cosechadora,C),L) & .min([T,R,C],E).
+// La resta vale cero para cualquier superficie finita.
+duracion_labor(Tipo,Area,L,E,Seg) :- .number(Area) & Area > 0 & (Area - Area) == 0
+    & equipos_labor(Tipo,L,E) & E > 0 & rendimiento_labor(Tipo,R) & R > 0
+    & Redondeo = 0 - math.floor(0 - Area / (E * R)) & .max([1,Redondeo],Seg).
