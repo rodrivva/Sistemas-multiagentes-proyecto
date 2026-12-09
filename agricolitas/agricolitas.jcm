@@ -21,12 +21,12 @@ mas agricolitas {
     agent ag_cultivo: gestor_de_cultivos.asl { // Chema
       focus: monitor::w.monitor_cultivos
       focus: cat::w.catastrofes
-      beliefs: urgencia(65)
+      beliefs: urgencia(20)
     }
 
     
     agent ag_cultivo2: postor_subasta.asl { // Participa únicamente en las pujas
-      beliefs: urgencia(90)  
+      beliefs: urgencia(65)  
     }
 
     
@@ -52,6 +52,7 @@ mas agricolitas {
       focus: tractor::w.tractor1
       focus: remolque::w.remolque1
       focus: abonadora::w.abonadora1
+      focus: subasta::w.registro_subastas
       focus: azada::w.azada1
       beliefs: precio_inicial(30), incremento_subasta(15), timeout_subasta(2000) //Primero cuesta 30, pujan, sigue auymentando de 15 en 15 
                                                                                 //y cuando pasan 2 segundos sin nada, se elige ganador 
@@ -66,6 +67,7 @@ mas agricolitas {
       artifact monitor_cultivos: gui.MonitorCultivos()
       // artifact c1: example.Counter(3)
       artifact registro_incidencias: gui.RegistroIncidencias("Coordinador de Incidencias")
+      artifact registro_subastas: gui.RegistroSubastas("Subasta Inglesa. Gestor de recursos")
       artifact catastrofes: voting.Catastrofes()
       artifact estacion1: devices.EstacionMeteorologica()
       artifact estacion2: devices.EstacionMeteorologica()
@@ -80,7 +82,7 @@ mas agricolitas {
       artifact semilla_cebada: material.Semilla(10, "false")
       // Hecho por Chema: dos cosechadoras, un lote por cada 10 000 m².
       artifact cosechadora1: maquinaria.Cosechadora(150.0, 2, 3000.0)
-      artifact tractor1: maquinaria.Tractor(150.0, 2, 5000.0)
+      artifact tractor1: maquinaria.Tractor(150.0, 3, 5000.0)
       artifact remolque1: maquinaria.Remolque(0.0, 2, 3000.0)
       artifact abonadora1: maquinaria.Abonadora(0.0, 1, 3000.0)
       artifact azada1: material.Azada(10, "false")

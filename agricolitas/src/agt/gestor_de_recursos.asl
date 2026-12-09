@@ -49,14 +49,16 @@ puede_resolver(problema_riego, _)    :- true.
        !iniciar_subasta(SubastaId, tractor1, PrecioInicial, Incremento, TimeoutMs).
 
 +!subastar_tractor(SubastaId)
-    <- .print("[GestorRecursos] No se puede iniciar subasta ", SubastaId, ": tractor no disponible o en mantenimiento.").
+    <- .print("[GestorRecursos] No se puede iniciar subasta ", SubastaId, ": tractor no disponible o en mantenimiento.");
+    .concat("[", SubastaId, "] No se puede iniciar: tractor no disponible o en mantenimiento.", MsgGui);
+    subasta::logSubasta(MsgGui).
 
-+subasta_finalizada(SubastaId, tractor1, Ganador, PrecioFinal)
-    : Ganador \== ninguno
++subasta_finalizada(SubastaId, tractor1, Ganador, PrecioFinal): Ganador \== ninguno
     <- tractor::reservar;
        ?tractor::disponibles(Restantes);
-       .print("[GestorRecursos] Subasta ", SubastaId, " cerrada: tractor1 reservado para ",
-              Ganador, " (precio=", PrecioFinal, "). Tractores disponibles ahora=", Restantes).
+       .print("[GestorRecursos] Subasta ", SubastaId, " cerrada: tractor1 reservado para ",Ganador, " (precio=", PrecioFinal, "). Tractores disponibles ahora=", Restantes);
+       .concat("[", SubastaId, "] tractor1 reservado para ", Ganador, " (disponibles=", Restantes, ")", MsgGui);
+        subasta::logSubasta(MsgGui).
 
 +subasta_finalizada(SubastaId, tractor1, ninguno, _)
     <- .print("[GestorRecursos] Subasta ", SubastaId, " cerrada sin pujas (desierta).").
