@@ -126,12 +126,7 @@ material_monitoreado(azada).
 +!reservar_por_tipo(_Id, Tipo, N) : N > 0
     <- .fail. //X si aca
 
-+!liberar_por_tipo(Id, Tipo)
-    <- for (unidad_reservada_ns(Id, Tipo, Ns, Tomar)) {
-           Ns::liberar(Tomar);
-           -unidad_reservada_ns(Id, Tipo, Ns, Tomar);
-       }.
-
+{ include("inc/kilometraje_parcela.asl") }
 
 +Ns::km_recorridos(Km): Ns::km_mantenimiento(Max) & Max > 0 & Km >= Max * 0.85 //Se le hace el mantenimiento si está al 85%
       & Ns::disponibles(D) & D > 0
