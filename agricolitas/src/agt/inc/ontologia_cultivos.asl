@@ -71,3 +71,12 @@ puede_regar(P,E,C) :- P::id(Id) & estacion_riego(Id,E,"activa") & clima_riego(Id
 
 iniciar_riego(C,H) :- humedad_suelo_cultivo(C,Min,_) & H < Min.
 detener_riego(C,H) :- humedad_suelo_cultivo(C,_,Max) & H >= Max.
+
+// Kilómetros recorridos según el tamaño de la parcela (área en m²).
+// Se aplica un mínimo de 0.1 km para parcelas muy pequeñas.
+factor_km_m2(fumigadora, 1000.0).
+factor_km_m2(excavadora, 500.0).
+
+km_por_parcela(Tipo, Area, Km) :-
+    .number(Area) & Area > 0 & factor_km_m2(Tipo, Divisor) &
+    Km = math.max(0.1, Area / Divisor).

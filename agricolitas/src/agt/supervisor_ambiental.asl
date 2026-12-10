@@ -144,11 +144,21 @@ puede_resolver(problema_riego, _)       :- true.
 // Reacciones si el propio Supervisor Ambiental notifica incidencias (Initiator)
 // ============================================================================
 
++incidencia_resuelta(IdDes, desescombro_parcela, Resultado, Resolutor)
+    : desescombro_pendiente(IdDes, Objetivo, Ronda)
+    <- -desescombro_pendiente(IdDes, Objetivo, Ronda);
+       .print("[SupervisorAmbiental] Desescombro ", IdDes, " completado por ", Resolutor, " (", Resultado, "). Solicitando reinicio de parcela...");
+       !registrar_log_parcela(Objetivo, "Desescombro con excavadora completado: solicitando reinicio de parcela");
+       .concat("cat_r", Ronda, "_meteorito", IdStr);
+       .term2string(Id, IdStr);
+       !notificar_incidencia(Id, reinicio_parcela, detalles(Objetivo, meteorito)).
+
 +incidencia_resuelta(Id, Tipo, Resultado, Resolutor)
     <- .print("[SupervisorAmbiental] Incidencia propia ", Id, " (", Tipo, ") resuelta por ", Resolutor, ": ", Resultado).
 
 +incidencia_fallida(Id, Motivo)
-    <- .print("[SupervisorAmbiental] Incidencia propia ", Id, " fallida: ", Motivo).
+    <- if (desescombro_pendiente(Id, _, _)) { -desescombro_pendiente(Id, _, _) }
+       .print("[SupervisorAmbiental] Incidencia propia ", Id, " fallida: ", Motivo).
 
 // ============================================================================
 // Reacciones y votacion frente al artefacto Catastrofes
@@ -162,10 +172,11 @@ puede_resolver(problema_riego, _)       :- true.
 
 +cat::catastrofe_ocurrida(Ronda, "meteorito", _Media, Objetivo)
     : Objetivo \== "ninguno"
-    <- .concat("cat_r", Ronda, "_meteorito", IdStr);
-       .term2string(Id, IdStr);
-       !registrar_log_parcela(Objetivo, "Impacto de meteorito detectado: solicitando reinicio de parcela y analisis de radiacion");
-       !notificar_incidencia(Id, reinicio_parcela, detalles(Objetivo, meteorito));
+    <- .concat("cat_r", Ronda, "_desescombro", IdDesStr);
+       .term2string(IdDes, IdDesStr);
+       +desescombro_pendiente(IdDes, Objetivo, Ronda);
+       !registrar_log_parcela(Objetivo, "Impacto de meteorito detectado: solicitando desescombro con excavadora y analisis de radiacion");
+       !notificar_incidencia(IdDes, desescombro_parcela, detalles(Objetivo, meteorito));
        .concat("cat_r", Ronda, "_radiacion", IdRadStr);
        .term2string(IdRad, IdRadStr);
        !notificar_incidencia(IdRad, analisis_radiacion_espacial, detalles(Objetivo, radiacion_meteorito)).
