@@ -44,6 +44,15 @@ escalar_siembra([], _, []).
 escalar_siembra([recurso(T,N)|Resto], U, [recurso(T,Cantidad)|Escalada]) :-
     Cantidad = N * U & escalar_siembra(Resto, U, Escalada).
 
+// Los dos gestores consultan el historial de la misma parcela al tramitar la siembra.
+lote_siembra(P, C, Area, Lista) :-
+    P::ultima_cosecha("ninguno",_,_) & lote_siembra(C, Area, Lista).
+lote_siembra(P, C, Area, Lista) :-
+    P::ultima_cosecha(Anterior,_,_) & Anterior \== "ninguno"
+    & lote_siembra(C, Area, Base)
+    // La única abonadora se añade al lote ya escalado, incluso para parcelas de varios km².
+    & .concat(Base, [recurso(abonadora,1)], Lista).
+
 // Hecho por Chema: cada lote de cosecha cubre 10 000 m² o fracción.
 requisitos_cosecha("maiz", [recurso(cosechadora,1),recurso(tractor,1),recurso(remolque,1)]).
 requisitos_cosecha("trigo", [recurso(cosechadora,1),recurso(tractor,1),recurso(remolque,1)]).
@@ -78,6 +87,8 @@ detener_riego(C,H) :- humedad_suelo_cultivo(C,_,Max) & H >= Max.
 // de 3 m (3000 m²/km). Tractor y aperos comparten el recorrido de la labor.
 factor_km_m2(tractor, 3000.0).
 factor_km_m2(arado, 3000.0).
+// La abonadora cubre toda la parcela en la pasada de preparación.
+factor_km_m2(abonadora, 3000.0).
 factor_km_m2(cosechadora, 3000.0).
 factor_km_m2(remolque, 3000.0).
 factor_km_m2(fumigadora, 1000.0).

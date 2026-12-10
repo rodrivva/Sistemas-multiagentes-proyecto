@@ -14,7 +14,7 @@
            .send(ag_cultivo,not_understood,reserva_siembra(Id,peticion_invalida))
        } else {
            ?P::area(Area);
-           if (not lote_siembra(C,Area,L) | not factores_lote_validos(L)) {
+           if (not lote_siembra(P,C,Area,L) | not factores_lote_validos(L)) {
                .send(ag_cultivo,not_understood,reserva_siembra(Id,requisitos_incorrectos))
            } else {
                +reserva_siembra_peticion(Id,P,C,L);

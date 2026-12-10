@@ -23,7 +23,7 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
        }
        ?cultivo_elegido(P,C);
        ?P::area(Area);
-       ?lote_siembra(C,Area,Lista);
+       ?lote_siembra(P,C,Area,Lista);
        ?secuencia_siembra(N);
        Nuevo = N + 1;
        -+secuencia_siembra(Nuevo);
