@@ -4,10 +4,23 @@ lote_valido([recurso(Tipo, N)|Resto]) :-
     .atom(Tipo) & .number(N) & N > 0 & N <= 2147483647 & N == math.floor(N)
     & not .member(recurso(Tipo, _), Resto) & lote_valido(Resto).
 
-unidades_cosecha(Tipo, D) :- Tipo::status("operativa") & Tipo::disponibles(D).
-unidades_cosecha(Tipo, 0) :- Tipo::status("mantenimiento").
+// unidades_cosecha(Tipo, D) :- Tipo::status("operativa") & Tipo::disponibles(D).     //(HE CAMBIADO ESTO por lo que está abajo. En principio no debe romper nada)
+// unidades_cosecha(Tipo, 0) :- Tipo::status("mantenimiento").                        //en principio...
+// unidades_cosecha(Tipo, D) :- Tipo::cantidad(D).
+// unidades_cosecha(Tipo, 0) :- not Tipo::disponibles(_) & not Tipo::cantidad(_).
+
+unidad_disponible_ns(Ns, D) :- Ns::status("operativa") & Ns::disponibles(D).
+unidad_disponible_ns(Ns, 0) :- not (Ns::status("operativa") & Ns::disponibles(_)).
+
 unidades_cosecha(Tipo, D) :- Tipo::cantidad(D).
-unidades_cosecha(Tipo, 0) :- not Tipo::disponibles(_) & not Tipo::cantidad(_).
+unidades_cosecha(Tipo, Total) :-
+    not Tipo::cantidad(_)
+    & instancias_tipo(Tipo, Lista)
+    & .findall(D, .member(Ns, Lista) & unidad_disponible_ns(Ns, D), Ds)
+    & sumar_lista(Ds, Total).
+
+
+
 
 // Hecho por Chema: protocolo de reserva para recolección.
 // Reutiliza lote_valido y unidades_cosecha para el inventario de artefactos.
@@ -34,8 +47,10 @@ unidades_cosecha(Tipo, 0) :- not Tipo::disponibles(_) & not Tipo::cantidad(_).
                .send(ag_cultivo,not_understood,reserva_cosecha(Id,requisitos_incorrectos))
            } else {
                +reserva_cosecha_peticion(Id,P,C,L);
-               if (.member(recurso(T,N),L)
-                   & (not T::status("operativa") | not T::disponibles(_))) {
+                if (.member(recurso(T,N),L) & not T::cantidad(_)
+                    & instancias_tipo(T, Lista) & not (.member(Ns, Lista) & Ns::status("operativa"))) {
+            //    if (.member(recurso(T,N),L)
+            //        & (not T::status("operativa") | not T::disponibles(_))) {
                    +reserva_cosecha_respuesta(Id,refuse,reserva_cosecha(Id,maquinaria_no_operativa));
                    !repetir_cosecha(Id)
                } elif (.member(recurso(T,N),L) & unidades_cosecha(T,D) & D < N) {
@@ -71,7 +86,8 @@ unidades_cosecha(Tipo, 0) :- not Tipo::disponibles(_) & not Tipo::cantidad(_).
 @reservar_cosecha[atomic]
 +!reservar_cosecha(Id,L)
     <- for (.member(recurso(T,N),L)) {
-           T::reservar(N);
+        //    T::reservar(N);
+           !reservar_por_tipo(cosecha(Id), T, N);
            +unidades_reservadas(Id,T,N)
        }
        -reserva_cosecha_estado(Id,_); +reserva_cosecha_estado(Id,asignada);
@@ -106,7 +122,8 @@ unidades_cosecha(Tipo, 0) :- not Tipo::disponibles(_) & not Tipo::cantidad(_).
 @devolver_cosecha[atomic]
 +!devolver_cosecha(Id,Estado)
     <- for (unidades_reservadas(Id,T,N)) {
-           T::liberar(N);
+        //    T::liberar(N);
+           !liberar_por_tipo(cosecha(Id), T);
            -unidades_reservadas(Id,T,N)
        }
        -reserva_cosecha_estado(Id,_); +reserva_cosecha_estado(Id,cerrada);

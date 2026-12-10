@@ -20,6 +20,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
@@ -184,6 +185,50 @@ public class RegistroSubastas extends Artifact {
         }
     }
 
+    
+
+    @OPERATION
+    void actualizarMaquinariaGui(Object nombreObj, Object tipoObj, Object estadoObj,
+                                 Object dispObj, Object totalObj, Object kmObj, Object maxKmObj) {
+        String nombre = String.valueOf(nombreObj);
+        String tipo = String.valueOf(tipoObj);
+        String estado = String.valueOf(estadoObj);
+        String disponibles = toInt(dispObj) + " / " + toInt(totalObj);
+        String km = String.format("%.1f", toDouble(kmObj));
+        String maxKm = String.format("%.1f", toDouble(maxKmObj));
+
+        if (frame != null) {
+            frame.actualizarMaquinaria(nombre, tipo, estado, disponibles, km, maxKm);
+        }
+    }
+
+    @OPERATION
+    void actualizarMaterialGui(Object nombreObj, Object tipoObj, Object cantidadObj, Object peligrosoObj) {
+        String nombre = String.valueOf(nombreObj);
+        String tipo = String.valueOf(tipoObj);
+        String cantidad = String.valueOf(toInt(cantidadObj));
+        String peligroso = String.valueOf(peligrosoObj);
+
+        if (frame != null) {
+            frame.actualizarMaterial(nombre, tipo, cantidad, peligroso);
+        }
+    }
+
+    private double toDouble(Object val) {
+        if (val instanceof Number) {
+            return ((Number) val).doubleValue();
+        }
+        try {
+            return Double.parseDouble(String.valueOf(val).trim());
+        } catch (NumberFormatException e) {
+            return 0.0;
+        }
+    }
+
+
+
+
+
     private int toInt(Object val) {
         if (val instanceof Number) {
             return ((Number) val).intValue();
@@ -224,15 +269,23 @@ public class RegistroSubastas extends Artifact {
         private final JLabel lblLider = new JLabel("Lider: -", SwingConstants.CENTER);
         private final JLabel lblEstado = new JLabel("SIN INICIAR", SwingConstants.CENTER);
 
-        private final DefaultTableModel tableModel;
+                private final DefaultTableModel tableModel;
         private final Map<String, Integer> rowByPostor = new HashMap<>();
         private final JTextArea logArea;
+
+        private final DefaultTableModel maqTableModel;
+        private final Map<String, Integer> rowByMaq = new HashMap<>();
+        private final DefaultTableModel matTableModel;
+        private final Map<String, Integer> rowByMat = new HashMap<>();
 
         SubastasFrame(String titulo) {
             super(titulo);
             setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-            setPreferredSize(new Dimension(820, 480));
-            setLayout(new BorderLayout(8, 8));
+            setPreferredSize(new Dimension(920, 520));
+            setLayout(new BorderLayout());
+
+            // --- Pestaña 1: Subasta Inglesa ---
+            JPanel panelSubasta = new JPanel(new BorderLayout(8, 8));
 
             JPanel headerPanel = new JPanel(new GridLayout(1, 6, 8, 8));
             headerPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 4, 8));
@@ -270,11 +323,51 @@ public class RegistroSubastas extends Artifact {
             JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tableScroll, logScroll);
             split.setResizeWeight(0.55);
 
-            add(headerPanel, BorderLayout.NORTH);
-            add(split, BorderLayout.CENTER);
+            panelSubasta.add(headerPanel, BorderLayout.NORTH);
+            panelSubasta.add(split, BorderLayout.CENTER);
+
+            // --- Pestaña 2: Inventario (Maquinaria y Semillas) ---
+            String[] colsMaq = {"Maquina", "Tipo", "Estado", "Disponibles", "Km recorridos", "Km mantenimiento"};
+            maqTableModel = new DefaultTableModel(colsMaq, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            JTable maqTable = new JTable(maqTableModel);
+            maqTable.setRowHeight(26);
+            maqTable.getColumnModel().getColumn(2).setCellRenderer(new EstadoCellRenderer());
+            JScrollPane maqScroll = new JScrollPane(maqTable);
+            maqScroll.setBorder(BorderFactory.createTitledBorder("Maquinaria"));
+
+            String[] colsMat = {"Recurso", "Tipo", "Cantidad", "Peligroso"};
+            matTableModel = new DefaultTableModel(colsMat, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            JTable matTable = new JTable(matTableModel);
+            matTable.setRowHeight(26);
+            JScrollPane matScroll = new JScrollPane(matTable);
+            matScroll.setBorder(BorderFactory.createTitledBorder("Semillas y Material"));
+
+            JSplitPane splitInv = new JSplitPane(JSplitPane.VERTICAL_SPLIT, maqScroll, matScroll);
+            splitInv.setResizeWeight(0.6);
+
+            JTabbedPane tabs = new JTabbedPane();
+            tabs.addTab("Subasta Inglesa", panelSubasta);
+            tabs.addTab("Inventario (Maquinaria y Semillas)", splitInv);
+
+            add(tabs, BorderLayout.CENTER);
             pack();
             setLocationByPlatform(true);
         }
+
+
+
+
+
 
         private void styleCard(JLabel lbl, Color bg) {
             lbl.setOpaque(true);
@@ -358,6 +451,39 @@ public class RegistroSubastas extends Artifact {
             });
         }
 
+             void actualizarMaquinaria(String nombre, String tipo, String estado,
+                               String disponibles, String km, String maxKm) {
+         SwingUtilities.invokeLater(() -> {
+             Integer row = rowByMaq.get(nombre);
+             if (row == null) {
+                 row = maqTableModel.getRowCount();
+                 maqTableModel.addRow(new Object[]{nombre, tipo, estado, disponibles, km, maxKm});
+                 rowByMaq.put(nombre, row);
+             } else {
+                 maqTableModel.setValueAt(tipo, row, 1);
+                 maqTableModel.setValueAt(estado, row, 2);
+                 maqTableModel.setValueAt(disponibles, row, 3);
+                 maqTableModel.setValueAt(km, row, 4);
+                 maqTableModel.setValueAt(maxKm, row, 5);
+             }
+         });
+     }
+
+     void actualizarMaterial(String nombre, String tipo, String cantidad, String peligroso) {
+         SwingUtilities.invokeLater(() -> {
+             Integer row = rowByMat.get(nombre);
+             if (row == null) {
+                 row = matTableModel.getRowCount();
+                 matTableModel.addRow(new Object[]{nombre, tipo, cantidad, peligroso});
+                 rowByMat.put(nombre, row);
+             } else {
+                 matTableModel.setValueAt(tipo, row, 1);
+                 matTableModel.setValueAt(cantidad, row, 2);
+                 matTableModel.setValueAt(peligroso, row, 3);
+             }
+         });
+     }
+
         private static class EstadoCellRenderer extends DefaultTableCellRenderer {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
@@ -368,6 +494,7 @@ public class RegistroSubastas extends Artifact {
                 if (!isSelected) {
                     switch (estado) {
                         case "GANADOR":
+                        case "operativa":
                             c.setBackground(new Color(212, 237, 218));
                             c.setForeground(new Color(21, 87, 36));
                             break;
@@ -381,6 +508,7 @@ public class RegistroSubastas extends Artifact {
                             break;
                         case "RETIRADO":
                         case "PERDEDOR":
+                            case "mantenimiento":
                             c.setBackground(new Color(248, 215, 218));
                             c.setForeground(new Color(114, 28, 36));
                             break;
