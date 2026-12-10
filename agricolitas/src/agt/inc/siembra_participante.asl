@@ -14,7 +14,7 @@
            .send(ag_cultivo,not_understood,reserva_siembra(Id,peticion_invalida))
        } else {
            ?P::area(Area);
-           if (not lote_siembra(C,Area,L)) {
+           if (not lote_siembra(P,C,Area,L) | not factores_lote_validos(L)) {
                .send(ag_cultivo,not_understood,reserva_siembra(Id,requisitos_incorrectos))
            } else {
                +reserva_siembra_peticion(Id,P,C,L);
@@ -80,11 +80,13 @@
 
 @devolver_siembra[atomic]
 +!devolver_siembra(Id,Estado)
-    <- for (reserva_siembra_unidades(Id,T,N)) {
-           if (T::cantidad(_)) {
-               if (Estado \== sembrada) { T::reponer(N) }
-        //    } else { T::liberar(N) }
-            } else { !liberar_por_tipo(siembra(Id), T) }
+    <- if (Estado == sembrada) {
+           ?reserva_siembra_peticion(Id,P,_,L);
+           ?P::area(Area);
+           !devolver_maquinas(siembra(Id), L, Area)
+       } else { !devolver_maquinas(siembra(Id), [], 0) }
+       for (reserva_siembra_unidades(Id,T,N)) {
+           if (Estado \== sembrada & T::cantidad(_)) { T::reponer(N) }
            -reserva_siembra_unidades(Id,T,N)
        }
        -reserva_siembra_estado(Id,_); +reserva_siembra_estado(Id,cerrada);

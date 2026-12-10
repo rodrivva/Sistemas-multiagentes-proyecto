@@ -43,7 +43,7 @@ unidades_cosecha(Tipo, Total) :-
            !repetir_cosecha(Id)
        } else {
            ?P::area(Area);
-           if (not lote_cosecha(C,Area,L)) {
+           if (not lote_cosecha(C,Area,L) | not factores_lote_validos(L)) {
                .send(ag_cultivo,not_understood,reserva_cosecha(Id,requisitos_incorrectos))
            } else {
                +reserva_cosecha_peticion(Id,P,C,L);
@@ -121,9 +121,12 @@ unidades_cosecha(Tipo, Total) :-
 
 @devolver_cosecha[atomic]
 +!devolver_cosecha(Id,Estado)
-    <- for (unidades_reservadas(Id,T,N)) {
-        //    T::liberar(N);
-           !liberar_por_tipo(cosecha(Id), T);
+    <- if (Estado == cosechada) {
+           ?reserva_cosecha_peticion(Id,P,_,L);
+           ?P::area(Area);
+           !devolver_maquinas(cosecha(Id), L, Area)
+       } else { !devolver_maquinas(cosecha(Id), [], 0) }
+       for (unidades_reservadas(Id,T,N)) {
            -unidades_reservadas(Id,T,N)
        }
        -reserva_cosecha_estado(Id,_); +reserva_cosecha_estado(Id,cerrada);
