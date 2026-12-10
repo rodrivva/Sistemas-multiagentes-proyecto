@@ -138,6 +138,37 @@ puede_resolver(reinicio_parcela, _) :- .my_name(ag_cultivo).
        Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
        ?elegir_voto(Opciones, Riesgo, Voto).
 
+// ============================================================================
+// Reacciones y resolucion frente al artefacto Catastrofes
+// ============================================================================
+
++cat::catastrofe_ocurrida(Ronda, "sequia_extrema", _Media, Objetivo)
+    : .my_name(ag_cultivo) & Objetivo \== "ninguno"
+    <- .concat("cat_r", Ronda, "_sequia", IdStr);
+       .term2string(Id, IdStr);
+       +incidencia_parcela(Id, Objetivo);
+       !notificar_incidencia(Id, sequia, detalles(Objetivo, sequia_extrema)).
+
++cat::catastrofe_ocurrida(Ronda, "plaga_gamusinos", _Media, Objetivo)
+    : .my_name(ag_cultivo) & Objetivo \== "ninguno"
+    <- .concat("cat_r", Ronda, "_plaga", IdStr);
+       .term2string(Id, IdStr);
+       +incidencia_parcela(Id, Objetivo);
+       !notificar_incidencia(Id, plaga, detalles(Objetivo, plaga_gamusinos)).
+
++!ejecutar_resolucion(Id, reinicio_parcela, detalles(Objetivo, _Motivo), Solicitante)
+    <- .print("[GestorCultivos] Recuperando y reiniciando parcela (", Id, "): ", Objetivo);
+       if (.string(Objetivo)) { .term2string(P, Objetivo) } else { P = Objetivo }
+       P::habilitarCultivo;
+       P::arar;
+       !finalizar_incidencia(Id, reinicio_parcela, Solicitante, parcela_reiniciada_y_arada).
+
++!calcular_voto_catastrofe(_Ronda, Opciones, Voto)
+    <- .random(Z);
+       if (urgencia(U) & U >= 80) { Sesgo = 5 } else { Sesgo = 0 }
+       Riesgo = math.max(0, math.min(100, math.floor(Z * 101) + Sesgo));
+       ?elegir_voto(Opciones, Riesgo, Voto).
+
 { include("inc/subasta_inglesa_participante.asl") } //Para meterle toda la información de subasta_inglesa
 // Hecho por Chema: una espera independiente por reserva, fuera de planes atómicos.
 +!temporizar_labor(Tipo,Id,P,C,L)

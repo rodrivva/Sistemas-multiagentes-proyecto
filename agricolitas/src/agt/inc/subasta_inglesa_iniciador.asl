@@ -10,6 +10,7 @@
         .print("[Subastador] Iniciando subasta ", SubastaId, " por ", Recurso," precio_inicial=", PrecioInicial, ", incremento=", Incremento,", postores=", Postores);
            +subasta_estado(SubastaId, Recurso, Incremento, Timeout, Postores, ninguno, 0);  //Guardo todos datos de subasta
                                                                                             //los 2 ultimos args guardan líder anterior y precio x si todos retiran a la vez
+           subasta::iniciarSubastaGui(SubastaId, Recurso, PrecioInicial, Postores); //Se llama de RegistroSubastas.java
            for (.member(P, Postores)) {
                .send(P, inform, inicio_subasta(SubastaId, Recurso, PrecioInicial)); //Aviso a cada agente
            };
@@ -26,6 +27,7 @@
        .abolish(puja_ronda(SubastaId, Ronda, _, _)); //Limpia lo que pueda haber de lo anterior
        .abolish(rechazo_ronda(SubastaId, Ronda, _, _));
        +ronda_activa(SubastaId, Ronda, Precio, Activos, Esperados); //Abre ronda
+       subasta::abrirRondaGui(SubastaId, Ronda, Precio); //Se llama de RegistroSubastas.java
        .print("[Subastador] Ronda ", Ronda, SubastaId, ", Precio=", Precio,", Activos=", Activos);
        for (.member(P, Activos)) {
            .send(P, cfp, cfp_subasta(SubastaId, Ronda, Recurso, Precio)); //Envía precio a cada postor
@@ -39,6 +41,8 @@
 @timeout_vigente[atomic]
 +!intentar_cerrar_por_timeout(SubastaId, Ronda): ronda_activa(SubastaId, Ronda, _, _, _) //Comprueba si sigue activa
     <- .print("[Subastador] Timeout de ", SubastaId, " en ronda ", Ronda, ". Cerrando ronda.");
+        .concat("[", SubastaId, "] Timeout en ronda ", Ronda, ". Cerrando ronda.", MsgGui);
+        subasta::logSubasta(MsgGui);
        !cerrar_ronda(SubastaId, Ronda, timeout). //Cierra ronda si llega
 
 +!intentar_cerrar_por_timeout(_, _) : true <- true. //Para que termine sin fallos
@@ -54,6 +58,7 @@
     <- .print("[Subastador] Puja recibida de ", Postor, " en ronda ", Ronda, " Precio: ", Precio);
        +respuesta_ronda(SubastaId, Ronda, Postor); //Guarda creencia de q ya contestó
        +puja_ronda(SubastaId, Ronda, Postor, Precio); //Guarda que ya pujó
+       subasta::registrarPujaGui(SubastaId, Ronda, Postor, Precio);
        !comprobar_cierre_ronda(SubastaId, Ronda, Esperados). //Comprueba todos hayan contestado
 
 @recibir_retiro[atomic]
@@ -61,6 +66,7 @@
 & .member(Postor, Activos)& not respuesta_ronda(SubastaId, Ronda, Postor) //Si ronda sigue activa, miembro sigue activo y todavía no ha contestado
     <- .print("[Subasta/Subastador] Retiro de ", Postor, " en ronda ", Ronda, " Motivo:", Motivo);
        +respuesta_ronda(SubastaId, Ronda, Postor); 
+       subasta::registrarRetiroGui(SubastaId, Ronda, Postor, Motivo);
        +rechazo_ronda(SubastaId, Ronda, Postor, Motivo); //Guarda q rechaza
        !comprobar_cierre_ronda(SubastaId, Ronda, Esperados).
 
@@ -80,8 +86,7 @@
 
 //4. Resolución ronda 
 @cerrar_ronda_plan[atomic]
-+!cerrar_ronda(SubastaId, Ronda, MotivoCierre): ronda_activa(SubastaId, Ronda, Precio, _Activos, _Esperados)
-& subasta_estado(SubastaId, Recurso, Incremento, Timeout, Participantes, LiderPrevio, PrecioPrevio) //Si ronda activa y ya tiene estado
++!cerrar_ronda(SubastaId, Ronda, MotivoCierre): ronda_activa(SubastaId, Ronda, Precio, _Activos, _Esperados)& subasta_estado(SubastaId, Recurso, Incremento, Timeout, Participantes, LiderPrevio, PrecioPrevio) //Si ronda activa y ya tiene estado
     <- -ronda_activa(SubastaId, Ronda, Precio, _Activos, _Esperados);
        .findall(P, puja_ronda(SubastaId, Ronda, P, _), Pujadores); //Recoge todos los nombres P de las creencias puja_ronda de esta subasta/ronda y los mete en la lista Pujadores
        .abolish(respuesta_ronda(SubastaId, Ronda, _));
@@ -99,6 +104,7 @@
            .nth(0, Pujadores, Lider); //Saca al primero de lista y lo mete como líder provisional
            .delete(Lider, Pujadores, Otros);
            .send(Lider, accept_proposal, puja_aceptada(SubastaId, Ronda, Precio));
+           subasta::marcarLiderGui(SubastaId, Ronda, Lider, Precio);
            for (.member(O, Otros)) {
                .send(O, reject_proposal, puja_rechazada(SubastaId, Ronda, supera_otra_puja));
            };
@@ -113,6 +119,7 @@
 //5. Cierre definitivo subasta con inform a todos
 +!finalizar_subasta(SubastaId, Ganador, PrecioFinal): subasta_estado(SubastaId, Recurso, _, _, Participantes, _, _)
     <- -subasta_estado(SubastaId, Recurso, _, _, Participantes, _, _);
+        subasta::finalizarSubastaGui(SubastaId, Recurso, Ganador, PrecioFinal);
        .print("[Subastador] subasta", SubastaId, " finalizada, Recurso=", Recurso," Ganador=", Ganador, ", PrecioFinal=", PrecioFinal);
        for (.member(P, Participantes)) {
            .send(P, inform, resultado_subasta(SubastaId, Recurso, Ganador, PrecioFinal)); //Informa a todos

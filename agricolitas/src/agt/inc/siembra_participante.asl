@@ -48,7 +48,8 @@
 +!reservar_siembra(Id,L)
     <- for (.member(recurso(T,N),L)) {
            if (T::cantidad(_)) { T::consumir(N) }
-           else { T::reservar(N) }
+        //    else { T::reservar(N) }
+            else { !reservar_por_tipo(siembra(Id), T, N) }
            +reserva_siembra_unidades(Id,T,N)
        }
        -reserva_siembra_estado(Id,_); +reserva_siembra_estado(Id,asignada);
@@ -82,7 +83,8 @@
     <- for (reserva_siembra_unidades(Id,T,N)) {
            if (T::cantidad(_)) {
                if (Estado \== sembrada) { T::reponer(N) }
-           } else { T::liberar(N) }
+        //    } else { T::liberar(N) }
+            } else { !liberar_por_tipo(siembra(Id), T) }
            -reserva_siembra_unidades(Id,T,N)
        }
        -reserva_siembra_estado(Id,_); +reserva_siembra_estado(Id,cerrada);

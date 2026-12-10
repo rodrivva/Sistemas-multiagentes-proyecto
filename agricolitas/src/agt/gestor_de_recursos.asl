@@ -13,6 +13,34 @@ puede_resolver(problema_riego, _)      :- true.
 puede_resolver(fumigacion, _)          :- fumigadora::status("operativa") & fumigadora::disponibles(D) & D > 0.
 puede_resolver(desescombro_parcela, _) :- excavadora::status("operativa") & excavadora::disponibles(D) & D > 0.
 
+
+instancia_maquina(tractor, tractor).
+instancia_maquina(tractor, tractor2).
+instancia_maquina(tractor, tractor3).
+
+instancias_tipo(Tipo, Lista) :- .findall(Ns, instancia_maquina(Tipo, Ns), L) & L \== [] & Lista = L. //Dado tipo, devuelve donde debe 
+                                                                                                     //buscar, devuelve [tractor1, tractor2,...]
+instancias_tipo(Tipo, [Tipo]) :- not instancia_maquina(Tipo, _).
+
+
+
+sumar_lista([], 0). // Suma las unidades libres de todas las instancias de un mismo tipo (tractor1 + tractor2 + tractor3)
+                    // para saber si hay suficientes máquinas antes de aceptar una siembra o cosecha.
+sumar_lista([H|T], S) :- sumar_lista(T, R) & S = H + R.
+
+maquinaria_monitoreada(tractor).
+maquinaria_monitoreada(tractor2).
+maquinaria_monitoreada(tractor3).
+maquinaria_monitoreada(arado).
+maquinaria_monitoreada(cosechadora).
+maquinaria_monitoreada(remolque).
+maquinaria_monitoreada(abonadora).
+
+material_monitoreado(semilla_maiz).
+material_monitoreado(semilla_trigo).
+material_monitoreado(semilla_cebada).
+material_monitoreado(azada).
+
 /* Initial goals */
 
 !start.
@@ -35,6 +63,7 @@ puede_resolver(desescombro_parcela, _) :- excavadora::status("operativa") & exca
        .df_register("incidencia(fumigacion)");
        .df_register("incidencia(desescombro_parcela)");
        .print("Iniciado y registrado en DF para incidencias de recursos y maquinaria.");
+       !refrescar_inventario_gui;
        !!iniciar_subasta_inicial.
 
 +!iniciar_subasta_inicial
@@ -44,26 +73,104 @@ puede_resolver(desescombro_parcela, _) :- excavadora::status("operativa") & exca
 +!reservar_recursos_cosecha[scheme(S), source(self)]
     <- .print("reservar_recursos_cosecha cumplida en ", S).
 
-//SUBASTA INGLESA para asignacion del tractor
-+!subastar_tractor(SubastaId): tractor::status("operativa") & tractor::disponibles(D) & D > 0
-    <- ?precio_inicial(PrecioInicial);
+//SUBASTA INGLESA para asignacion del tractor. Prereservamos para evitar condición de carrera
+@subastar_tractor_plan[atomic]
++!subastar_tractor(SubastaId): instancia_maquina(tractor, Ns) & Ns::status("operativa") & Ns::disponibles(D) & D > 0
+    <- Ns::reservar;
+       +subasta_tractor_asignado(SubastaId, Ns);
+       ?precio_inicial(PrecioInicial);
        ?incremento_subasta(Incremento);
        ?timeout_subasta(TimeoutMs);
-       .print("[GestorRecursos] Tractor disponible (", D, " uds). Lanzando subasta ", SubastaId, "...");
-       !iniciar_subasta(SubastaId, tractor1, PrecioInicial, Incremento, TimeoutMs).
+       .print("[GestorRecursos] Tractor ", Ns, " pre-reservado. Lanzando subasta ", SubastaId, "...");
+       !iniciar_subasta(SubastaId, Ns, PrecioInicial, Incremento, TimeoutMs).
 
 +!subastar_tractor(SubastaId)
-    <- .print("[GestorRecursos] No se puede iniciar subasta ", SubastaId, ": tractor no disponible o en mantenimiento.").
+    <- .print("[GestorRecursos] No se puede iniciar subasta ", SubastaId, ": tractor no disponible o en mantenimiento.");
+    .concat("[", SubastaId, "] No se puede iniciar: tractor no disponible o en mantenimiento.", MsgGui);
+    subasta::logSubasta(MsgGui).
 
-+subasta_finalizada(SubastaId, tractor1, Ganador, PrecioFinal)
-    : Ganador \== ninguno
-    <- tractor::reservar;
-       ?tractor::disponibles(Restantes);
-       .print("[GestorRecursos] Subasta ", SubastaId, " cerrada: tractor1 reservado para ",
-              Ganador, " (precio=", PrecioFinal, "). Tractores disponibles ahora=", Restantes).
+-!subastar_tractor(SubastaId)[error_msg(Msg)]
+    <- .print("[GestorRecursos] Error al preparar subasta ", SubastaId, ": ", Msg).
 
-+subasta_finalizada(SubastaId, tractor1, ninguno, _)
-    <- .print("[GestorRecursos] Subasta ", SubastaId, " cerrada sin pujas (desierta).").
++subasta_finalizada(SubastaId, Recurso, Ganador, PrecioFinal): Ganador \== ninguno & subasta_tractor_asignado(SubastaId, Ns)
+    <- .print("[GestorRecursos] Subasta ", SubastaId, " cerrada: ", Recurso, " asignado a ",Ganador, " (precio=", PrecioFinal, ").");
+       .concat("[", SubastaId, "] ", Recurso, " asignado a ", Ganador, " (uso en curso)", MsgGui);
+       subasta::logSubasta(MsgGui);
+       !!liberar_tractor_subasta(SubastaId, Ns, Recurso, Ganador).
+
++subasta_finalizada(SubastaId, Recurso, ninguno, _): subasta_tractor_asignado(SubastaId, Ns)
+    <- -subasta_tractor_asignado(SubastaId, Ns);
+       Ns::liberar;
+       .print("[GestorRecursos] Subasta ", SubastaId, " desierta: ", Recurso, " liberado.");
+       .concat("[", SubastaId, "] Desierta -> ", Recurso, " liberado.", MsgGui);
+       subasta::logSubasta(MsgGui).
+
++!liberar_tractor_subasta(SubastaId, Ns, Recurso, Ganador)
+    <- .wait(10000);
+       -subasta_tractor_asignado(SubastaId, Ns);
+       Ns::liberar;
+       .print("[GestorRecursos] ", Ganador, " termino su labor: ", Recurso, " liberado.");
+       .concat("[", SubastaId, "] ", Recurso, " liberado tras uso de ", Ganador, ".", MsgGui);
+       subasta::logSubasta(MsgGui).
+
+
+
++!reservar_por_tipo(_Id, _Tipo, 0) : true <- true. //Caso base de recursión. Si quedan 0 éxito
++!reservar_por_tipo(Id, Tipo, N): N > 0 & instancias_tipo(Tipo, Lista) & .member(Ns, Lista) & Ns::status("operativa") & Ns::disponibles(D) & D > 0
+                        //Si hay disponible, si coincide el tipo, si es miembro de la lista y si está operativa 
+    <- Tomar = math.min(N, D); //Elige cuantas unidades pilla del Device
+       Ns::reservar(Tomar);
+       +unidad_reservada_ns(Id, Tipo, Ns, Tomar); //Apunta cuantas unidades coge la petición Id para saber a quien devolverlo
+       Resto = N - Tomar; //Calcula las unidades q faltan x reservar
+       !reservar_por_tipo(Id, Tipo, Resto).
++!reservar_por_tipo(_Id, Tipo, N) : N > 0
+    <- .fail. //X si aca
+
++!liberar_por_tipo(Id, Tipo)
+    <- for (unidad_reservada_ns(Id, Tipo, Ns, Tomar)) {
+           Ns::liberar(Tomar);
+           -unidad_reservada_ns(Id, Tipo, Ns, Tomar);
+       }.
+
+
++Ns::km_recorridos(Km): Ns::km_mantenimiento(Max) & Max > 0 & Km >= Max * 0.85 //Se le hace el mantenimiento si está al 85%
+      & Ns::disponibles(D) & D > 0
+    <- .print("[GestorRecursos] Mantenimiento preventivo en ", Ns, " (", Km, "/", Max, " km).");
+       Ns::hacerMantenimiento.
+
++Ns::disponibles(D) : D > 0 & Ns::km_recorridos(Km) & Ns::km_mantenimiento(Max) & Max > 0 //Si se alcanzan los km de mantenimiento mientras trabaja, se lleva cuando termine su tarea
+      & (Km >= Max * 0.85 | Ns::status("mantenimiento"))
+    <- .print("[GestorRecursos] Mantenimiento preventivo al liberar ", Ns, " (", Km, "/", Max, " km).");
+       Ns::hacerMantenimiento.
+
+
+
+// Actualizacion en tiempo real de la pestaña Inventario en RegistroSubastas
+
++!refrescar_inventario_gui
+    <- for (maquinaria_monitoreada(Ns)) {
+           !refrescar_maquinaria_gui(Ns);
+       };
+       for (material_monitoreado(Ns)) {
+           !refrescar_material_gui(Ns);
+       }.
+
++!refrescar_maquinaria_gui(Ns): Ns::tipo(Tipo) & Ns::status(Est) & Ns::disponibles(D)& Ns::num_maquinas(Tot) & Ns::km_recorridos(Km) & Ns::km_mantenimiento(Max)
+    <- subasta::actualizarMaquinariaGui(Ns, Tipo, Est, D, Tot, Km, Max).
++!refrescar_maquinaria_gui(_) : true <- true.
+
++!refrescar_material_gui(Ns): Ns::tipo(Tipo) & Ns::cantidad(Cant) & Ns::peligroso(Pel)
+    <- subasta::actualizarMaterialGui(Ns, Tipo, Cant, Pel).
++!refrescar_material_gui(_) : true <- true.
+
++Ns::status(_)        : maquinaria_monitoreada(Ns) <- !refrescar_maquinaria_gui(Ns).
++Ns::disponibles(_)   : maquinaria_monitoreada(Ns) <- !refrescar_maquinaria_gui(Ns).
++Ns::km_recorridos(_) : maquinaria_monitoreada(Ns) <- !refrescar_maquinaria_gui(Ns).
++Ns::cantidad(C) : material_monitoreado(Ns) <- !refrescar_material_gui(Ns); 
+       if (C <= 2) { //Si menos de 2 semillas
+           .print("[GestorRecursos] Stock bajo en ", Ns, " (", C, " uds). Reponiendo 10...");
+           Ns::reponer(10);
+       }.
 
 // ============================================================================
 // Planes de resolucion de incidencias (invocados tras aceptar REQUEST)
@@ -97,14 +204,40 @@ puede_resolver(desescombro_parcela, _) :- excavadora::status("operativa") & exca
 
 +!ejecutar_resolucion(Id, falta_recursos, Detalles, Solicitante)
     <- .print("[GestorRecursos] Suministrando recursos faltantes (", Id, "): ", Detalles);
-       // TODO (Guillermo): reservar/asignar material o semillas disponibles
+        if (.atom(Detalles) | .string(Detalles)){
+            !asignar_recurso(Detalles, 1);       // TODO (Guillermo): reservar/asignar material o semillas disponibles
+        };
        .wait(400);
        !finalizar_incidencia(Id, falta_recursos, Solicitante, recursos_asignados).
+
+
++!asignar_recurso(Objetivo, Cantidad): joined(w, WId) & .number(Cantidad) & Cantidad > 0 //Asigna recursos si está en workspace, y cantidad es numPos
+    <- if (.string(Objetivo)) { ObjStr = Objetivo } else { .term2string(Objetivo, ObjStr) } //Exige nombreArtefacto como string, si llega como átomo, (semilla_maiz)
+                                                                                            //El term2string lo convierte a texto 
+       lookupArtifact(ObjStr, MatId)[wid(WId)]; //Busca artefacto en w y lo mete en MatId
+       consumir(Cantidad)[artifact_id(MatId)]; //Ejecuta consumir de Material.java
+       .print("[GestorRecursos] Asignadas ", Cantidad, " uds de ", ObjStr, ".").
+
+-!asignar_recurso(Objetivo, Cantidad)[error_msg(Msg)] //Quitarla cuando de error
+    <- .print("[GestorRecursos] No se pudo asignar ", Cantidad, " de ", Objetivo, ": ", Msg).
+
+
+
++!ejecutar_resolucion(Id, mantenimiento, detalles(Objetivo, Motivo), Solicitante)
+    <- .print("[GestorRecursos] Ejecutando mantenimiento preventivo (", Id, "): ", "Objetivo ",Objetivo, "Motivo ", Motivo);
+       // TODO (Guillermo): invocar hacerMantenimiento en el artefacto de maquinaria
+       !reparar_maquinaria_objetivo(Objetivo);
+       .wait(400);
+       !finalizar_incidencia(Id, mantenimiento, Solicitante, mantenimiento_completado).
 
 +!ejecutar_resolucion(Id, mantenimiento, Detalles, Solicitante)
     <- .print("[GestorRecursos] Ejecutando mantenimiento preventivo (", Id, "): ", Detalles);
        // TODO (Guillermo): invocar hacerMantenimiento en el artefacto de maquinaria
-       .wait(400);
+        if (.atom(Detalles) | .string(Detalles)) { //Compruebo si Detalles es un átomo de jason, nombre suelto sin "" ni parám. tractor1 o abonadora1...
+                                                   // o si entre comillas "tractor1"
+                !reparar_maquinaria_objetivo(Detalles);
+        };
+        .wait(400);
        !finalizar_incidencia(Id, mantenimiento, Solicitante, mantenimiento_completado).
 
 +!usar_maquinaria_en_parcela(Id, MaqNs, Objetivo, Km)
