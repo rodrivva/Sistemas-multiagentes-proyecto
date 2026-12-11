@@ -35,6 +35,8 @@ maquinaria_monitoreada(arado).
 maquinaria_monitoreada(cosechadora).
 maquinaria_monitoreada(remolque).
 maquinaria_monitoreada(abonadora).
+maquinaria_monitoreada(excavadora).
+maquinaria_monitoreada(fumigadora).
 
 material_monitoreado(semilla_maiz).
 material_monitoreado(semilla_trigo).
