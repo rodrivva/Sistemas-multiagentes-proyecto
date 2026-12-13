@@ -1,0 +1,128 @@
+@prefix : <urn:agricolitas:ontologia#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:agricolitas:ontologia> a owl:Ontology ; rdfs:label "Agricolitas"@es .
+:Parcela a owl:Class .
+:PerfilCultivo a owl:Class .
+:Medicion a owl:Class .
+:Estacion a owl:Class .
+:SistemaRiego a owl:Class .
+:Labor a owl:Class .
+:Reserva a owl:Class .
+:Recurso a owl:Class .
+:TipoMaquinaria a owl:Class .
+:Agente a owl:Class .
+:Incidencia a owl:Class .
+:Subasta a owl:Class .
+:Puja a owl:Class .
+:Votacion a owl:Class .
+:Siembra a owl:Class ; rdfs:subClassOf :Labor .
+:Cosecha a owl:Class ; rdfs:subClassOf :Labor .
+:Maquinaria a owl:Class ; rdfs:subClassOf :Recurso .
+:Material a owl:Class ; rdfs:subClassOf :Recurso .
+:Semilla a owl:Class ; rdfs:subClassOf :Material .
+:Herramienta a owl:Class ; rdfs:subClassOf :Material .
+:GestorCultivos a owl:Class ; rdfs:subClassOf :Agente .
+:GestorRecursos a owl:Class ; rdfs:subClassOf :Agente .
+:SupervisorAmbiental a owl:Class ; rdfs:subClassOf :Agente .
+:CoordinadorIncidencias a owl:Class ; rdfs:subClassOf :Agente .
+:Postor a owl:Class ; rdfs:subClassOf :Agente .
+:tieneEstacion a owl:ObjectProperty ; rdfs:domain :Parcela ; rdfs:range :Estacion .
+:tieneRiego a owl:ObjectProperty ; rdfs:domain :Parcela ; rdfs:range :SistemaRiego .
+:cultivoActual a owl:ObjectProperty ; rdfs:domain :Parcela ; rdfs:range :PerfilCultivo .
+:ultimaCosecha a owl:ObjectProperty ; rdfs:domain :Parcela ; rdfs:range :Cosecha .
+:mideParcela a owl:ObjectProperty ; rdfs:domain :Medicion ; rdfs:range :Parcela .
+:procedeDe a owl:ObjectProperty ; rdfs:domain :Medicion ; rdfs:range :Estacion .
+:enParcela a owl:ObjectProperty ; rdfs:domain :Labor ; rdfs:range :Parcela .
+:paraCultivo a owl:ObjectProperty ; rdfs:domain :Labor ; rdfs:range :PerfilCultivo .
+:tieneReserva a owl:ObjectProperty ; rdfs:domain :Labor ; rdfs:range :Reserva .
+:reservaRecurso a owl:ObjectProperty ; rdfs:domain :Reserva ; rdfs:range :Recurso .
+:deTipo a owl:ObjectProperty ; rdfs:domain :Maquinaria ; rdfs:range :TipoMaquinaria .
+:semillaDe a owl:ObjectProperty ; rdfs:domain :Semilla ; rdfs:range :PerfilCultivo .
+:resueltaPor a owl:ObjectProperty ; rdfs:domain :Incidencia ; rdfs:range :Agente .
+:subastaRecurso a owl:ObjectProperty ; rdfs:domain :Subasta ; rdfs:range :Maquinaria .
+:recibePuja a owl:ObjectProperty ; rdfs:domain :Subasta ; rdfs:range :Puja .
+:ofertadaPor a owl:ObjectProperty ; rdfs:domain :Puja ; rdfs:range :Agente .
+:tieneVotante a owl:ObjectProperty ; rdfs:domain :Votacion ; rdfs:range :Agente .
+:temperaturaMinC a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:temperaturaMaxC a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:aireMinPct a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:aireMaxPct a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:sueloMinPct a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:sueloMaxPct a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:vientoMaxKmh a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:lluviaMaxMm a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:presionMinHpa a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:presionMaxHpa a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:rendimientoKgM2 a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:decimal .
+:maduracionMs a owl:DatatypeProperty ; rdfs:domain :PerfilCultivo ; rdfs:range xsd:integer .
+:areaM2 a owl:DatatypeProperty ; rdfs:domain :Parcela ; rdfs:range xsd:decimal .
+:arable a owl:DatatypeProperty ; rdfs:domain :Parcela ; rdfs:range xsd:boolean .
+:cultivable a owl:DatatypeProperty ; rdfs:domain :Parcela ; rdfs:range xsd:boolean .
+:cosechable a owl:DatatypeProperty ; rdfs:domain :Parcela ; rdfs:range xsd:boolean .
+:regado a owl:DatatypeProperty ; rdfs:domain :Parcela ; rdfs:range xsd:boolean .
+:madurezPct a owl:DatatypeProperty ; rdfs:domain :Parcela ; rdfs:range xsd:integer .
+:temperaturaC a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:decimal .
+:presionHpa a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:decimal .
+:vientoKmh a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:decimal .
+:lluviaMm a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:decimal .
+:humedadAirePct a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:decimal .
+:humedadSueloPct a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:decimal .
+:instante a owl:DatatypeProperty ; rdfs:domain :Medicion ; rdfs:range xsd:dateTime .
+:estadoEstacion a owl:DatatypeProperty ; rdfs:domain :Estacion ; rdfs:range xsd:string .
+:estadoRiego a owl:DatatypeProperty ; rdfs:domain :SistemaRiego ; rdfs:range xsd:string .
+:horario a owl:DatatypeProperty ; rdfs:domain :SistemaRiego ; rdfs:range xsd:string .
+:unidadesTotales a owl:DatatypeProperty ; rdfs:domain :Maquinaria ; rdfs:range xsd:integer .
+:unidadesDisponibles a owl:DatatypeProperty ; rdfs:domain :Maquinaria ; rdfs:range xsd:integer .
+:kmRecorridos a owl:DatatypeProperty ; rdfs:domain :Maquinaria ; rdfs:range xsd:decimal .
+:kmMantenimiento a owl:DatatypeProperty ; rdfs:domain :Maquinaria ; rdfs:range xsd:decimal .
+:estadoMaquina a owl:DatatypeProperty ; rdfs:domain :Maquinaria ; rdfs:range xsd:string .
+:cantidadStock a owl:DatatypeProperty ; rdfs:domain :Material ; rdfs:range xsd:integer .
+:coberturaM2PorKm a owl:DatatypeProperty ; rdfs:domain :TipoMaquinaria ; rdfs:range xsd:decimal .
+:unidadesReservadas a owl:DatatypeProperty ; rdfs:domain :Reserva ; rdfs:range xsd:integer .
+:kmImputados a owl:DatatypeProperty ; rdfs:domain :Reserva ; rdfs:range xsd:decimal .
+:equiposCompletos a owl:DatatypeProperty ; rdfs:domain :Labor ; rdfs:range xsd:integer .
+:duracionSeg a owl:DatatypeProperty ; rdfs:domain :Labor ; rdfs:range xsd:integer .
+:produccionKg a owl:DatatypeProperty ; rdfs:domain :Cosecha ; rdfs:range xsd:decimal .
+:importe a owl:DatatypeProperty ; rdfs:domain :Puja ; rdfs:range xsd:decimal .
+:Labor rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :enParcela ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :Parcela ] .
+:Labor rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :paraCultivo ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :PerfilCultivo ] .
+:Reserva rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :reservaRecurso ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :Recurso ] .
+:Maquinaria rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :deTipo ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :TipoMaquinaria ] .
+:maiz a :PerfilCultivo ; :temperaturaMinC 20 ; :temperaturaMaxC 32 ; :aireMinPct 55 ; :aireMaxPct 85 ; :sueloMinPct 60 ; :sueloMaxPct 85 ; :vientoMaxKmh 35 ; :lluviaMaxMm 30 ; :rendimientoKgM2 1 ; :maduracionMs 120000 ; :presionMinHpa 980 ; :presionMaxHpa 1040 .
+:semilla_maiz a :Semilla ; :semillaDe :maiz ; :cantidadStock 10 .
+:trigo a :PerfilCultivo ; :temperaturaMinC 12 ; :temperaturaMaxC 25 ; :aireMinPct 40 ; :aireMaxPct 75 ; :sueloMinPct 45 ; :sueloMaxPct 75 ; :vientoMaxKmh 45 ; :lluviaMaxMm 25 ; :rendimientoKgM2 0.6 ; :maduracionMs 90000 ; :presionMinHpa 980 ; :presionMaxHpa 1040 .
+:semilla_trigo a :Semilla ; :semillaDe :trigo ; :cantidadStock 10 .
+:cebada a :PerfilCultivo ; :temperaturaMinC 10 ; :temperaturaMaxC 24 ; :aireMinPct 35 ; :aireMaxPct 70 ; :sueloMinPct 35 ; :sueloMaxPct 65 ; :vientoMaxKmh 50 ; :lluviaMaxMm 20 ; :rendimientoKgM2 0.45 ; :maduracionMs 60000 ; :presionMinHpa 980 ; :presionMaxHpa 1040 .
+:semilla_cebada a :Semilla ; :semillaDe :cebada ; :cantidadStock 10 .
+:p1 a :Parcela ; :areaM2 5000 ; :tieneEstacion :estacion1 ; :tieneRiego :riego1 .
+:estacion1 a :Estacion .
+:riego1 a :SistemaRiego ; :horario "06:00-08:00" .
+:p2 a :Parcela ; :areaM2 5000 ; :tieneEstacion :estacion2 ; :tieneRiego :riego2 .
+:estacion2 a :Estacion .
+:riego2 a :SistemaRiego ; :horario "06:00-08:00" .
+:tractor a :TipoMaquinaria ; :coberturaM2PorKm 3000 .
+:tractor1 a :Maquinaria ; :deTipo :tractor ; :unidadesTotales 1 ; :unidadesDisponibles 1 ; :kmRecorridos 0 ; :kmMantenimiento 5000 .
+:tractor2 a :Maquinaria ; :deTipo :tractor ; :unidadesTotales 1 ; :unidadesDisponibles 1 ; :kmRecorridos 0 ; :kmMantenimiento 5000 .
+:tractor3 a :Maquinaria ; :deTipo :tractor ; :unidadesTotales 1 ; :unidadesDisponibles 1 ; :kmRecorridos 0 ; :kmMantenimiento 5000 .
+:arado a :TipoMaquinaria ; :coberturaM2PorKm 3000 .
+:arado1 a :Maquinaria ; :deTipo :arado ; :unidadesTotales 2 ; :unidadesDisponibles 2 ; :kmRecorridos 0 ; :kmMantenimiento 3000 .
+:abonadora a :TipoMaquinaria ; :coberturaM2PorKm 3000 .
+:abonadora1 a :Maquinaria ; :deTipo :abonadora ; :unidadesTotales 1 ; :unidadesDisponibles 1 ; :kmRecorridos 0 ; :kmMantenimiento 3000 .
+:cosechadora a :TipoMaquinaria ; :coberturaM2PorKm 3000 .
+:cosechadora1 a :Maquinaria ; :deTipo :cosechadora ; :unidadesTotales 2 ; :unidadesDisponibles 2 ; :kmRecorridos 0 ; :kmMantenimiento 3000 .
+:remolque a :TipoMaquinaria ; :coberturaM2PorKm 3000 .
+:remolque1 a :Maquinaria ; :deTipo :remolque ; :unidadesTotales 2 ; :unidadesDisponibles 2 ; :kmRecorridos 0 ; :kmMantenimiento 3000 .
+:fumigadora a :TipoMaquinaria ; :coberturaM2PorKm 1000 .
+:fumigadora1 a :Maquinaria ; :deTipo :fumigadora ; :unidadesTotales 1 ; :unidadesDisponibles 1 ; :kmRecorridos 0 ; :kmMantenimiento 15 .
+:excavadora a :TipoMaquinaria ; :coberturaM2PorKm 500 .
+:excavadora1 a :Maquinaria ; :deTipo :excavadora ; :unidadesTotales 1 ; :unidadesDisponibles 1 ; :kmRecorridos 0 ; :kmMantenimiento 20 .
+:ag_cultivo a :GestorCultivos .
+:ag_cultivo2 a :Postor .
+:ag_cultivo3 a :Postor .
+:ag_recursos a :GestorRecursos .
+:ag_ambiente a :SupervisorAmbiental .
+:ag_incidencias a :CoordinadorIncidencias .
+:azada1 a :Herramienta .
