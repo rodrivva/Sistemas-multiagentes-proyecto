@@ -1,6 +1,23 @@
 # Ontología de Agricolitas
 
-Abra [agricolitas_final.rdf](agricolitas_final.rdf) con **File → Open** en Protégé. [agricolitas_final.ttl](agricolitas_final.ttl) contiene el mismo grafo y sirve para revisar cambios en texto. Ambos documentos identifican la ontología mediante `urn:agricolitas:ontologia`. Todas las entidades del proyecto usan el prefijo `:` para `urn:agricolitas:ontologia#`. Puede trabajar sin descargar ontologías importadas.
+Abra [agricolitas_final.rdf](agricolitas_final.rdf) con **File → Open** en Protégé. [agricolitas_final.ttl](agricolitas_final.ttl) contiene el mismo grafo y sirve para revisar cambios en texto. Ambos documentos identifican la ontología mediante `urn:agricolitas:ontologia`. Las clases, las propiedades agrícolas y los individuos del dominio usan el prefijo `:` para `urn:agricolitas:ontologia#`. Puede trabajar sin descargar ontologías importadas.
+
+## Inferencias y consultas en Protégé
+
+En **Window → Tabs**, active **SWRLTab** y **SQWRLTab**. Las dos reglas aparecen por nombre en SWRLTab. Para probar una inferencia sobre el inventario, abra SQWRLTab, seleccione `ConsultaRiegos` y ejecute la consulta. Devuelve dos filas con `ag_cultivo`, una para `riego1` y otra para `riego2`.
+
+| Regla SWRL | Cuerpo → conclusión |
+|---|---|
+| `RiegoGestionado` | `gestionaParcela(?ag, ?p) ∧ tieneRiego(?p, ?r) → gestionaRiego(?ag, ?r)` |
+| `CapacidadAnteCatastrofe` | `puedeMotivar(?f, ?i) ∧ capazDeResolver(?ag, ?i) → puedeAtenderConsecuenciaDe(?ag, ?f)` |
+
+La primera regla enlaza al gestor con el sistema de riego de la parcela que gestiona. La segunda identifica servicios aplicables a alguna consecuencia de un fenómeno. Por ejemplo, ante un meteorito, `ag_recursos` puede atender el desescombro y `ag_cultivo` el reinicio de la parcela. Para conocer una adjudicación efectiva se necesita una incidencia de ejecución y su relación `asignadaA`. [Riego](../src/agt/inc/control_riego.asl#L19) · [Respuesta ante el meteorito](../src/agt/supervisor_ambiental.asl#L173) · [Reclutamiento](../src/agt/coordinador_de_incidencias.asl#L205)
+
+| Consulta SQWRL | Columnas | Resultado comprobado sobre el despliegue |
+|---|---|---|
+| `ConsultaRiegos` | Gestor, sistema de riego | 2 pares inferidos para `ag_cultivo`. |
+| `ConsultaCapacidades` | Agente, tipo de catástrofe | 6 pares distintos. Ambiente aparece para sequía y plaga, Cultivos para meteorito y Recursos para meteorito, plaga y tormenta. |
+| `ConsultaTractores` | Tractor, unidades disponibles al inicio, umbral de mantenimiento en km | 3 filas. Cada uno de los tres tractores comienza con 1 unidad libre y un umbral de 25 km. |
 
 ## Cómo leer el modelo
 
@@ -113,7 +130,7 @@ Cada fila da el dominio y, junto a cada propiedad, su rango. El signo ×1 señal
 
 | Dominio | Propiedades de objeto y rangos | Propiedades de datos y rangos |
 |---|---|---|
-| `Agente` | `enfocaAlArranque` → `Artefacto`<br>`capazDeResolver` → `TipoIncidencia`<br>`reaccionaAnte` → `TipoCatastrofe`<br>`participaComo` → `FuncionProtocolo`<br>`desempenaRol` → `Rol` | `urgencia` → `xsd:integer` ×1<br>`entradaDirectorio` → `xsd:string` |
+| `Agente` | `enfocaAlArranque` → `Artefacto`<br>`capazDeResolver` → `TipoIncidencia`<br>`puedeAtenderConsecuenciaDe` → `TipoCatastrofe`<br>`reaccionaAnte` → `TipoCatastrofe`<br>`participaComo` → `FuncionProtocolo`<br>`desempenaRol` → `Rol` | `urgencia` → `xsd:integer` ×1<br>`entradaDirectorio` → `xsd:string` |
 | `Artefacto` | `perteneceAlWorkspace` → `Workspace`<br>`lecturaInicial` → `LecturaEstado` | `nombreArtefacto` → `xsd:string` ×1 |
 | `Catastrofe` | `tipoEpisodio` → `TipoCatastrofe` ×1<br>`afectaA` → `Artefacto`<br>`originaIncidencia` → `Incidencia` | — |
 | `CategoriaResultado` | — | `umbralInferior` → `entero 0–100` ×1<br>`umbralSuperior` → `entero 0–100` ×1 |
@@ -128,7 +145,7 @@ Cada fila da el dominio y, junto a cada propiedad, su rango. El signo ×1 señal
 | `EstadoRiego` | — | `estadoRiego` → `apagado, encendido` ×1<br>`caudalLMin` → `xsd:decimal` ×1<br>`horario` → `xsd:string` ×1 |
 | `EstadoUrna` | — | `estadoUrna` → `open, closed` ×1<br>`contadorRondas` → `xsd:nonNegativeInteger` ×1 |
 | `Explotacion` | `workspaceAgricola` → `Workspace`<br>`organizacionAgricola` → `Organizacion` | — |
-| `GestorCultivos` | `gestionaParcela` → `Parcela` | — |
+| `GestorCultivos` | `gestionaParcela` → `Parcela`<br>`gestionaRiego` → `SistemaRiego` | — |
 | `GestorRecursos` | `administra` → `Recurso` | `criterioPreventivoPct` → `entero 0–100` ×1<br>`umbralReposicion` → `xsd:nonNegativeInteger` ×1<br>`unidadesReposicion` → `xsd:positiveInteger` ×1 |
 | `Grupo` | `grupoDe` → `Organizacion` ×1<br>`miembro` → `Agente`<br>`responsableDe` → `InstanciaEsquema` | — |
 | `Incidencia` | `notificadaPor` → `Agente` ×1<br>`coordinadaPor` → `CoordinadorIncidencias` ×1<br>`tipoIncidencia` → `TipoIncidencia` ×1<br>`objetivoIncidencia` → `Artefacto`<br>`candidato` → `Agente`<br>`asignadaA` → `Agente`<br>`resueltaPor` → `Agente`<br>`incidenciaDerivada` → `Incidencia` | `estadoIncidencia` → `buscando, esperando_respuesta, asignada, resuelta, fallida`<br>`detallesIncidencia` → `xsd:string` ×1<br>`resultadoIncidencia` → `xsd:string` ×1 |

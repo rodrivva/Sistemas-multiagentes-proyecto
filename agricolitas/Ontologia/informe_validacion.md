@@ -2,18 +2,20 @@
 
 ## Resultado
 
-Los documentos RDF/XML y Turtle contienen **3 694 triples** cada uno. RDF4J comprobó el isomorfismo del grafo completo, incluidos los nodos anónimos de listas OWL, facetas y cardinalidades. Cada documento se cargó por separado con el gestor de carga de **Protégé Desktop 5.6.9**. HermiT confirmó que ambos son consistentes.
+Los documentos RDF/XML y Turtle contienen **3 874 triples** cada uno. RDF4J comprobó el isomorfismo del grafo completo, incluidos los nodos anónimos de listas OWL, facetas y cardinalidades. Cada documento se cargó por separado con el gestor de carga de **Protégé Desktop 5.6.9**. El núcleo OWL cumple OWL 2 DL. El documento completo incorpora además dos reglas SWRL y tres consultas SQWRL. Las consultas se ejecutaron con el motor Drools de SWRLTab.
 
 | Comprobación ejecutada | Resultado |
 |---|---|
-| Análisis Turtle, escritura RDF/XML y relectura independiente de ambos documentos con RDF4J 3.7.7 | Correctos. `Models.isomorphic` devolvió `true`. |
-| Carga mediante `OntologyLoader.createInterceptingManager` de Protégé y OWLAPI 4.5.29 | Una ontología por documento, 3 156 axiomas en cada uno. Se probó el componente de carga sin abrir la ventana gráfica. |
-| Comprobación de perfil con `OWL2DLProfile.checkOntology` | OWL 2 DL en ambos documentos, cero infracciones. |
-| Consistencia y clasificación con HermiT 1.4.3.456 | Consistente en ambos. Cero clases nombradas insatisfacibles, excluida `owl:Nothing`. |
+| Escritura RDF/XML con el serializador OWLAPI 4.5.29 de Protégé, exportación Turtle y comparación independiente con RDF4J 3.7.7 | Correctos. `Models.isomorphic` devolvió `true`. |
+| Carga mediante `OntologyLoader.createInterceptingManager` de Protégé y OWLAPI 4.5.29 | Una ontología por documento, 3 174 axiomas en cada uno. Se probó el componente de carga sin abrir la ventana gráfica. |
+| Comprobación de perfil con `OWL2DLProfile.checkOntology` | Cero infracciones en el núcleo de ambos archivos, aislado en memoria retirando las cinco expresiones de reglas y consultas. |
+| Consistencia y clasificación con HermiT 1.4.3.456 | Consistencia del núcleo y de su extensión con las dos reglas SWRL en ambos formatos. Cero clases nombradas insatisfacibles en el núcleo, excluida `owl:Nothing`. |
+| Inferencias SWRL con HermiT | Confirmadas, en cada formato, la gestión de `riego2` por `ag_cultivo` y la capacidad de `ag_recursos` para atender una consecuencia de `meteorito`. Las tres consultas se apartaron en memoria para esta prueba. |
+| Ejecución SQWRL con SWRLAPI 2.0.10 y Drools | Los dos archivos cargaron las tres consultas por nombre. Se comparó cada fila con los valores esperados. `ConsultaRiegos` devolvió 2 filas, `ConsultaCapacidades` devolvió 6 y `ConsultaTractores` devolvió 3. |
 | Equivalencias entre clases nombradas tras la clasificación | Ningún par de clases de distinto nombre resultó equivalente. Las enumeraciones equivalentes a una expresión anónima son intencionadas. |
 | Pruebas de pertenencia con el razonador | Confirmadas `ag_cultivo ∈ Postor`, `ag_cultivo2 ∈ Agente`, `tractor1 ∈ Recurso`, `azada1 ∈ Material` y `tormenta_electrica ∈ CategoriaResultado`. |
 
-El diccionario contiene **83 clases nombradas**, **207 propiedades de objeto o de datos** y **231 individuos nombrados**. El total de individuos incluye los perfiles, patrones de mensajes, funciones de protocolo, conceptos organizacionales, lecturas iniciales y definiciones de indicadores. El inventario físico y los agentes se comprobaron por separado.
+El diccionario contiene **83 clases nombradas**, **209 propiedades de objeto o de datos** y **231 individuos nombrados**. El total de individuos incluye los perfiles, patrones de mensajes, funciones de protocolo, conceptos organizacionales, lecturas iniciales y definiciones de indicadores. El inventario físico y los agentes se comprobaron por separado.
 
 ## Contraste con la implementación
 
@@ -56,7 +58,7 @@ Se revisaron las 23 fuentes ASL, incluidas reglas reutilizables, ejemplo y prueb
 
 La ontología documenta dos particularidades del código. El supervisor tiene tanto un plan de meteorito que solicita desescombro antes del reinicio como otro que solicita directamente el reinicio. Ambos contemplan radiación. El modelo conserva las posibles solicitudes sin imponer una secuencia universal. Además, el objetivo anunciado por la urna y el éxito de un efecto son hechos distintos porque Java captura las excepciones de operaciones enlazadas. [Planes de meteorito](../src/agt/supervisor_ambiental.asl#L173) · [Llamada protegida](../src/env/voting/Catastrofes.java#L288)
 
-OWL formaliza identidades, roles, tipos, unidades y restricciones. Los temporizadores y reintentos, la exclusión mutua, la contabilización de votos, la selección aleatoria, las comparaciones de umbrales, el cálculo de los lotes y la compensación de recursos siguen ejecutándose en Jason o Java. La ontología es un modelo de conocimiento compartido y no existe en el código examinado un proceso que vaya volcando el estado de cada ejecución a RDF. Para reproducir la comprobación lógica desde Protégé, abra uno de los archivos, seleccione **Reasoner → HermiT → Start reasoner** según el menú de su instalación y consulte la jerarquía inferida. Abra el otro en una sesión independiente porque ambos tienen el mismo IRI.
+OWL formaliza identidades, roles, tipos, unidades y restricciones. Los temporizadores y reintentos, la exclusión mutua, la contabilización de votos, la selección aleatoria, las comparaciones de umbrales, el cálculo de los lotes y la compensación de recursos siguen ejecutándose en Jason o Java. La ontología es un modelo de conocimiento compartido y no existe en el código examinado un proceso que vaya volcando el estado de cada ejecución a RDF. Para reproducir las consultas sobre el archivo completo, abra SQWRLTab y ejecute las tres consultas descritas en el README. Para reproducir la comprobación del perfil OWL 2 DL, retire las dos reglas y las tres consultas en una copia de trabajo. Ambos formatos tienen el mismo IRI y pueden abrirse en sesiones independientes.
 
 ## Integridad de los originales
 
