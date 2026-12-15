@@ -8,11 +8,11 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
 +P::cultivable(true) <- !intentar_siembra(P).
 +P::arable(_) <- !intentar_siembra(P).
 
-+!revisar_siembra
++!revisar_siembra //mira si se puede sembrar
     <- for (P::cultivo("ninguno")) { !intentar_siembra(P) }.
 
 // Hecho por Chema: la siembra espera también la devolución del lote de cosecha.
-@abrir_siembra[atomic]
+@abrir_siembra[atomic] //intenta realizar siembra
 +!intentar_siembra(P)
     : parcela_sembrable(P) & not siembra_activa(P,_) & not cosecha_activa(P,_)
     <- if (not cultivo_elegido(P,_)) {
@@ -37,7 +37,7 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
 +!intentar_siembra(_).
 
 // Recupera respuestas perdidas con el mismo identificador y contenido.
-+!vigilar_siembra(Id)
++!vigilar_siembra(Id) //supervisa cada 10 segundos el estado de la siembra (posibles fallos o lo que pueda pasar)
     <- .wait(10000);
        if (siembra_peticion(Id,P,C,L) & siembra_activa(P,Id)
            & (siembra_estado(Id,solicitada) | siembra_estado(Id,aceptada)
@@ -51,14 +51,14 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
            !!vigilar_siembra(Id)
        }.
 
-@siembra_aceptada[atomic]
+@siembra_aceptada[atomic] //peticion siembra aceptada
 +!kqml_received(ag_recursos,agree,reserva_siembra(Id),_)
     : siembra_estado(Id,solicitada)
     <- -siembra_estado(Id,_); +siembra_estado(Id,aceptada);
        !traza_siembra(Id,"Recursos: petición aceptada").
 
 // Sólo la confirmación completa, correlacionada y aceptada autoriza a sembrar.
-@siembra_confirmada[atomic]
+@siembra_confirmada[atomic] //todos los recursos disponibles
 +!kqml_received(ag_recursos,inform,reserva_siembra(Id,ok,L),_)
     : siembra_estado(Id,aceptada) & siembra_peticion(Id,P,C,L)
     <- -siembra_estado(Id,_); +siembra_estado(Id,ejecutando);
@@ -74,7 +74,7 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
 -!ejecutar_siembra(Id,_,_,_)[error_msg(Motivo)]
     <- !terminar_siembra(Id,failure,resultado_siembra(Id,Motivo)).
 
-@resultado_siembra[atomic]
+@resultado_siembra[atomic] //devuelve resultado siembra
 +!terminar_siembra(Id,Acto,Contenido)
     <- -labor_en_curso(Id,_,_,_,_,_,_,_);
        +siembra_resultado(Id,Acto,Contenido);
@@ -83,7 +83,7 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
        !traza_siembra(Id,Contenido).
 
 // Rechazo y plazo pueden llegar en cualquier orden.
-@rechazo_siembra[atomic]
+@rechazo_siembra[atomic] //gestionar los rechazos o fallos de una solicitud de siembra y decidir si se debe volver a intentar o bloquear la solicitud.
 +!kqml_received(ag_recursos,Acto,reserva_siembra(Id,Motivo),_)
     : siembra_peticion(Id,_,_,_) & (siembra_estado(Id,solicitada) | siembra_estado(Id,aceptada))
       & (Acto == refuse | Acto == failure | Acto == not_understood)
@@ -92,19 +92,19 @@ parcela_sembrable(P) :- parcela_habilitada(P) & P::cultivo("ninguno") & P::culti
        !traza_siembra(Id,Motivo);
        !programar_siembra(Id).
 
-@plazo_siembra[atomic]
+@plazo_siembra[atomic] //recibe el tiempo de espea
 +!kqml_received(ag_recursos,inform,espera_siembra(Id,Ms),_)
     : siembra_peticion(Id,_,_,_) & .number(Ms) & Ms > 0
     <- -siembra_plazo(Id,_); +siembra_plazo(Id,Ms);
        !programar_siembra(Id).
 
-+!programar_siembra(Id)
++!programar_siembra(Id) //comprueba si se puede programar el reintento de la siembra
     : siembra_estado(Id,esperando) & siembra_plazo(Id,Ms) & not siembra_temporizador(Id)
     <- +siembra_temporizador(Id);
        !!reintentar_siembra(Id,Ms).
 +!programar_siembra(_).
 
-+!reintentar_siembra(Id,Ms)
++!reintentar_siembra(Id,Ms) //reintenta la siembra
     <- .wait(Ms);
        ?siembra_peticion(Id,P,_,_);
        -siembra_activa(P,Id);

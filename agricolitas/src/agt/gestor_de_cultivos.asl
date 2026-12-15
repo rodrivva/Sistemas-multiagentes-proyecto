@@ -4,14 +4,14 @@
 
 /* Initial beliefs and rules */
 
-puede_resolver(reinicio_parcela, _) :- .my_name(ag_cultivo).
+puede_resolver(reinicio_parcela, _) :- .my_name(ag_cultivo). //puedo resolver una incidencia del tipo
 
 { include("inc/ontologia_cultivos.asl") }
-!start.
+!start. 
 
 /* Plans */
 
-+!start : true
++!start : true //inicio del agente
     <- .print("[GestorCultivos] Agente gestor_de_cultivos iniciado.");
        .df_register("postor_subasta"). // Registro en el Directory Facilitator.
 
