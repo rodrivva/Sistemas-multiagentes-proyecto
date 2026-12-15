@@ -30,23 +30,23 @@ import java.util.concurrent.ThreadLocalRandom;
 )
 
 public class Parcela extends Artifact {
-  private String id;
-  private Agent ontologia;
-  private double lluviaConsultada;
+  private String id; //id de la parcela
+  private Agent ontologia; //ontologia para consultarla (saber rendimiento, valores optimos)
+  private double lluviaConsultada; //cantidad de lluvia acumulada en la ultima consulta de la estacion
   // Parámetros de simulación en puntos porcentuales por segundo o por mm.
   private static final double PERDIDA_POR_SEGUNDO = 0.10;
   private static final double RIEGO_POR_SEGUNDO = 0.50;
   private static final double APORTE_POR_MM = 0.50;
-  private long instanteSuelo;
-  private long ultimaMuestra;
-  private long ciclo;
-  private boolean creciendo;
-  private boolean afectadaPorPlaga;
-  private long ultimaActualizacion;
-  private double tiempoFavorableMs;
-  private int duracionMs;
+  private long instanteSuelo; //ultima actualizacion de humedad del sulo
+  private long ultimaMuestra; //ultima muestra de lluvia
+  private long ciclo; //que proceso de maduracion llevamos
+  private boolean creciendo; //si hay algo en crecimiento
+  private boolean afectadaPorPlaga; //hay plaga
+  private long ultimaActualizacion; //ultima actualizacion de los cultivos
+  private double tiempoFavorableMs; //Cuanto timepo ha acumulado un cultivo para crecer
+  private int duracionMs; //tiempo total acumulado para crecer
   private double rendimiento;
-  private String unidad;
+  private String unidad; //maiz, trigo...
 
   public void init(String id, double area) {
     this.id = id;
@@ -103,11 +103,11 @@ public class Parcela extends Artifact {
       execLinkedOp("estacion-port", "publicarSuelo", id, datos[7], getObsProperty("humedad_suelo").doubleValue());
       String cultivo = getObsProperty("cultivo").stringValue();
       if (cultivo.equals("ninguno") || getObsProperty("cosechable").booleanValue() || afectadaPorPlaga) return;
-      Term nombre = ASSyntax.createString(cultivo);
-      Unifier perfil = new Unifier();
-      if (!ontologia.believes(ASSyntax.createLiteral("perfil_cultivo", nombre,
+      Term nombre = ASSyntax.createString(cultivo); //prepara consulta ontologia
+      Unifier perfil = new Unifier(); //convierte json
+      if (!ontologia.believes(ASSyntax.createLiteral("perfil_cultivo", nombre, //caracteristicas cultivo
           ASSyntax.createVar("D"), ASSyntax.createVar("R"), ASSyntax.createVar("U")), perfil)) return;
-      boolean favorables = datos[0].equals("activa")
+      boolean favorables = datos[0].equals("activa") //comprueba que las condiciones son optimas
           && ontologia.believes(ASSyntax.createLiteral("condiciones_idoneas", nombre,
               ASSyntax.createNumber(((Number) datos[1]).doubleValue()),
               ASSyntax.createNumber(((Number) datos[2]).doubleValue()),
@@ -117,7 +117,7 @@ public class Parcela extends Artifact {
               ASSyntax.createNumber(getObsProperty("humedad_suelo").doubleValue())), new Unifier());
       aplicarCondiciones(cultivo, (int) ((NumberTerm) perfil.get("D")).solve(),
           ((NumberTerm) perfil.get("R")).solve(),
-          ((jason.asSyntax.StringTerm) perfil.get("U")).getString(), favorables);
+          ((jason.asSyntax.StringTerm) perfil.get("U")).getString(), favorables); //aplica las condiciones
     } catch (Exception e) {
       actualizarSuelo(0);
       if (creciendo) {
@@ -129,6 +129,7 @@ public class Parcela extends Artifact {
     }
   }
 
+  //simula humedad del suelo
   private void actualizarSuelo(double lluviaMm) {
     long ahora = System.nanoTime();
     double segundos = (ahora - instanteSuelo) / 1_000_000_000.0;

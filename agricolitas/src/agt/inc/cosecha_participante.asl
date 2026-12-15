@@ -25,18 +25,18 @@ unidades_cosecha(Tipo, Total) :-
 // Hecho por Chema: protocolo de reserva para recolección.
 // Reutiliza lote_valido y unidades_cosecha para el inventario de artefactos.
 // Se conserva cada petición para contestar reenvíos sin repetir adquisiciones.
-@recibir_cosecha[atomic]
+@recibir_cosecha[atomic] //recibe solicitud de cosecha y la procesa
 +!kqml_received(ag_cultivo,request,solicitud_cosecha(Id,P,C,L),Msg)
     <- if (not .ground(Id)) {
            .send(ag_cultivo,not_understood,reserva_cosecha(Msg,identificador_invalido))
-       } elif (reserva_cosecha_peticion(Id,P,C,L)) {
+       } elif (reserva_cosecha_peticion(Id,P,C,L)) { //peticion repetida
            !repetir_cosecha(Id)
        } elif (reserva_cosecha_peticion(Id,_,_,_)) {
            .send(ag_cultivo,not_understood,reserva_cosecha(Id,identificador_reutilizado))
        } elif (not .atom(P) | not .string(C) | not .ground(L) | not .list(L)
                | not lote_valido(L) | not P::area(_) | not perfil_cultivo(C,_,_,_) | not P::cultivo(C) | not P::cosechable(true)) {
            .send(ag_cultivo,not_understood,reserva_cosecha(Id,peticion_invalida))
-       } elif (reserva_cosecha_peticion(Otro,P,_,_)
+       } elif (reserva_cosecha_peticion(Otro,P,_,_) 
                  & reserva_cosecha_estado(Otro,Estado) & Estado \== cerrada) {
            +reserva_cosecha_peticion(Id,P,C,L);
            +reserva_cosecha_respuesta(Id,refuse,reserva_cosecha(Id,parcela_ocupada(P)));
@@ -66,7 +66,7 @@ unidades_cosecha(Tipo, Total) :-
 
 // Hecho por Chema: el reenvío de agree antes de ok permite recuperar ambas
 // respuestas incluso cuando se perdió la primera aceptación.
-+!repetir_cosecha(Id)
++!repetir_cosecha(Id) //comunica el estado de una solicitud de cosecha previa
     <- if (reserva_cosecha_cierre(Id,Estado)) {
            .send(ag_cultivo,inform,cierre_cosecha(Id,Estado))
        } elif (reserva_cosecha_estado(Id,devolviendo)) {

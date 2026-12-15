@@ -1,7 +1,7 @@
 // Hecho por Chema: protocolo de reserva para preparación y siembra.
 // Reutiliza lote_valido y unidades_cosecha para el inventario de artefactos.
 // Se conserva cada petición para contestar reenvíos sin repetir adquisiciones.
-@recibir_siembra[atomic]
+@recibir_siembra[atomic] //recibe solicitud de siembra y la procesa
 +!kqml_received(ag_cultivo,request,solicitud_siembra(Id,P,C,L),Msg)
     <- if (not .ground(Id)) {
            .send(ag_cultivo,not_understood,reserva_siembra(Msg,identificador_invalido))
@@ -31,7 +31,7 @@
 
 // Hecho por Chema: el reenvío de agree antes de ok permite recuperar ambas
 // respuestas incluso cuando se perdió la primera aceptación.
-+!repetir_siembra(Id)
++!repetir_siembra(Id) //comunica el estado de una solicitud de siembra previa
     <- if (reserva_siembra_estado(Id,reservando)) {
            .send(ag_cultivo,agree,reserva_siembra(Id))
        } elif (reserva_siembra_respuesta(Id,Acto,Contenido)) {
@@ -45,7 +45,7 @@
 // Hecho por Chema: cada adquisición confirmada queda anotada por solicitud.
 // La exclusión de la intención evita intercalar otra reserva en este gestor.
 @reservar_siembra[atomic]
-+!reservar_siembra(Id,L)
++!reservar_siembra(Id,L) //reserva lo necesario para la siembra
     <- for (.member(recurso(T,N),L)) {
            if (T::cantidad(_)) { T::consumir(N) }
         //    else { T::reservar(N) }
@@ -64,7 +64,7 @@
 
 // Hecho por Chema: sólo el primer resultado inicia el cierre.
 // La maquinaria se libera siempre; las semillas se reponen si la siembra falló.
-@resultado_recibido_siembra[atomic]
+@resultado_recibido_siembra[atomic] //recibe el resultado de la siembra
 +!kqml_received(ag_cultivo,Acto,resultado_siembra(Id,Resultado),_)
     : reserva_siembra_estado(Id,asignada)
       & ((Acto == inform & Resultado == sembrada) | Acto == failure)
@@ -79,7 +79,7 @@
 +!kqml_received(ag_cultivo,_,resultado_siembra(_,_),_).
 
 @devolver_siembra[atomic]
-+!devolver_siembra(Id,Estado)
++!devolver_siembra(Id,Estado) //devuelve la maquinaria utilizada y contabiliza el kilometraje
     <- if (Estado == sembrada) {
            ?reserva_siembra_peticion(Id,P,_,L);
            ?P::area(Area);
@@ -101,7 +101,7 @@
 
 // Hecho por Chema: una devolución fallida conserva sus apuntes y se reintenta
 // hasta completar el cierre, sin liberar dos veces los recursos ya devueltos.
--!devolver_siembra(Id,Estado)[error_msg(Motivo)]
+-!devolver_siembra(Id,Estado)[error_msg(Motivo)] //reintenta la devolucion
     <- .print("[Siembra] Devolución pendiente ",Id,": ",Motivo);
        .wait(5000);
        !!devolver_siembra(Id,Estado).

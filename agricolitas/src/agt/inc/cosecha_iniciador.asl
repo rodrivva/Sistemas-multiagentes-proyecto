@@ -2,10 +2,10 @@
 secuencia_cosecha(0).
 parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
 
-+P::cosechable(true) <- !intentar_cosecha(P).
++P::cosechable(true) <- !intentar_cosecha(P). 
 +!revisar_cosecha <- for (P::cosechable(true)) { !intentar_cosecha(P) }.
 
-@abrir_cosecha[atomic]
+@abrir_cosecha[atomic] //hace una cosecha
 +!intentar_cosecha(P)
     : parcela_cosechable(P) & not cosecha_activa(P,_)
     <- ?secuencia_cosecha(N);
@@ -16,7 +16,7 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
 
 // Hecho por Chema: el objetivo local calcula y guarda el mismo lote que se envía.
 @solicitud_nueva[atomic]
-+!solicitar_cosecha(Id,P)
++!solicitar_cosecha(Id,P) //mira los recursos necesarios
     : .ground(Id) & .atom(P) & parcela_cosechable(P)
       & not cosecha_activa(P,_) & not cosecha_peticion(Id,_,_,_)
     <- ?P::cultivo(C);
@@ -36,7 +36,7 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
 +!solicitar_cosecha(_,_).
 
 // Hecho por Chema: los reenvíos conservan identificador y contenido.
-+!vigilar_cosecha(Id)
++!vigilar_cosecha(Id) //vigila que no se cuelgue el proceso de cosecha
     <- .wait(10000);
        if (cosecha_peticion(Id,P,C,L) & cosecha_activa(P,Id)
            & (cosecha_estado(Id,solicitada) | cosecha_estado(Id,aceptada)
@@ -50,13 +50,13 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
            !!vigilar_cosecha(Id)
        }.
 
-@aceptacion_cosecha[atomic]
+@aceptacion_cosecha[atomic] //recibe aceptacion cosecha
 +!kqml_received(ag_recursos,agree,reserva_cosecha(Id),_)
     : cosecha_estado(Id,solicitada)
     <- -cosecha_estado(Id,_); +cosecha_estado(Id,aceptada);
        +solicitud_aceptada(Id).
 
-@confirmacion_cosecha[atomic]
+@confirmacion_cosecha[atomic] //Confirma la cosecha
 +!kqml_received(ag_recursos,inform,reserva_cosecha(Id,ok,L),_)
     : cosecha_estado(Id,aceptada) & cosecha_peticion(Id,P,C,L)
     <- -cosecha_estado(Id,_); +cosecha_estado(Id,ejecutando);
@@ -64,7 +64,7 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
        !!cosechar_parcela(Id,P,C,L).
 
 // Hecho por Chema: se comprueba el cultivo esperado antes de realizar la operación.
-+!cosechar_parcela(Id,P,C,L)
++!cosechar_parcela(Id,P,C,L) //se cosecha la parcela
     <- !temporizar_labor(cosecha,Id,P,C,L);
        ?cosecha_activa(P,Id); ?cosecha_estado(Id,ejecutando);
        ?P::cultivo(C); ?parcela_cosechable(P);
@@ -75,7 +75,7 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
     <- +resultado_cosecha(Id,fallo_parcela(P,Motivo));
        !terminar_cosecha(Id,failure,resultado_cosecha(Id,Motivo)).
 
-@resultado_cosecha_guardado[atomic]
+@resultado_cosecha_guardado[atomic] //calcula lo que se ha recogido
 +!terminar_cosecha(Id,Acto,Contenido)
     <- -labor_en_curso(Id,_,_,_,_,_,_,_);
        +cosecha_resultado(Id,Acto,Contenido);
@@ -88,14 +88,14 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
     : cosecha_peticion(Id,_,_,L) & cosecha_resultado(Id,Acto,Contenido)
     <- .send(ag_recursos,Acto,Contenido).
 
-@devolucion_pendiente_cosecha[atomic]
+@devolucion_pendiente_cosecha[atomic] //no hay suficientes recursos
 +!kqml_received(ag_recursos,inform,devolucion_cosecha(Id),_)
     : cosecha_estado(Id,aceptada) | cosecha_estado(Id,solicitada)
     <- -cosecha_estado(Id,_); +cosecha_estado(Id,devolviendo);
        !traza_cosecha(Id,"Devolución pendiente tras fallo de reserva").
 
 // Hecho por Chema: se espera cinco segundos antes de otra petición con otro Id.
-@rechazo_cosecha[atomic]
+@rechazo_cosecha[atomic] //se rechaza la cosecha
 +!kqml_received(ag_recursos,Acto,reserva_cosecha(Id,Motivo),_)
     : cosecha_peticion(Id,_,_,_) & (cosecha_estado(Id,solicitada)
       | cosecha_estado(Id,aceptada) | cosecha_estado(Id,devolviendo))
@@ -110,7 +110,7 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
            !!reintentar_cosecha(Id)
        }.
 
-+!reintentar_cosecha(Id)
++!reintentar_cosecha(Id) //reintenta cosechar
     <- .wait(5000);
        ?cosecha_peticion(Id,P,_,_);
        -cosecha_activa(P,Id);
@@ -119,7 +119,7 @@ parcela_cosechable(P) :- P::cosechable(true) & P::cultivo(C) & C \== "ninguno".
        elif (parcela_sembrable(P)) { !intentar_siembra(P) }.
 
 // Hecho por Chema: sólo el cierre de Recursos permite volver a sembrar.
-@cierre_cosecha_confirmado[atomic]
+@cierre_cosecha_confirmado[atomic] //devuelve recursos
 +!kqml_received(ag_recursos,inform,cierre_cosecha(Id,Estado),_)
     : cosecha_estado(Id,cerrando) & cosecha_peticion(Id,P,_,_)
     <- -solicitud_pendiente(Id,_,_,_); -solicitud_aceptada(Id);
