@@ -9,12 +9,12 @@
 //   +incidencia_resuelta(Id, Tipo, Resultado, Resolutor)
 //   +incidencia_fallida(Id, Motivo)
 
-+!notificar_incidencia(Id, Tipo, Detalles) : play(Coord, coord_incidencias, _)
++!notificar_incidencia(Id, Tipo, Detalles) : play(Coord, coord_incidencias, _) //busco en el workspace de la organizacion el agente coordinador de incidencias
     <- .my_name(Yo);
        .print("Enviando proxy de incidencia ", Id, " (", Tipo, ") a ", Coord, ".");
        .send(Coord, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Yo), max_agentes(1))).
 
-+!notificar_incidencia(Id, Tipo, Detalles)
++!notificar_incidencia(Id, Tipo, Detalles) //Hardcodeado en un principio para mandarlo todo a ag_incidencias. Sin uso actual
     <- .my_name(Yo);
        .print("[FIPA-Recruiting/Initiator] Enviando proxy de incidencia ", Id, " (", Tipo, ") a ag_incidencias.");
        .send(ag_incidencias, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Yo), max_agentes(1))).

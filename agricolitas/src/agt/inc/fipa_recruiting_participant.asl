@@ -11,12 +11,13 @@
 // ============================================================================
 // Planes organización
 // ============================================================================
+// Permiso para ejecutar la misión m_resolver_incidencia en el esquema de incidencia, ya que no es obligatorio 
 
 +permission(Ag, _Norm, committed(Ag, m_resolver_incidencia, Scheme), _Deadline)[workspace(_, W)]
     : .my_name(Ag)
     <- +permiso_incidencia(Scheme, W);
        !intentar_comprometer_incidencia(Scheme).
-
+// Me comprometo con la misión m_resolver_incidencia en el esquema de incidencia, si tengo permiso y no estoy comprometido ya
 +!intentar_comprometer_incidencia(Scheme)
     : permiso_incidencia(Scheme, W)
       & tarea_incidencia_org(Scheme, _Id, _Tipo, _Detalles, _Solicitante)
@@ -24,9 +25,9 @@
     <- +comprometido_incidencia(Scheme);
        .print("Aceptando permiso m_resolver_incidencia en ", Scheme);
        commitMission(m_resolver_incidencia)[artifact_name(Scheme), wid(W)].
-+!intentar_comprometer_incidencia(_).
++!intentar_comprometer_incidencia(_). //Si me llega sin schema no hago nada
 
-+!resolver_incidencia[scheme(Scheme)]
++!resolver_incidencia[scheme(Scheme)] //Resolver una incidencia en un esquema específico
     : tarea_incidencia_org(Scheme, Id, Tipo, Detalles, Solicitante)
     <- -tarea_incidencia_org(Scheme, Id, Tipo, Detalles, Solicitante);
        .print("Ejecutando resolver_incidencia en ", Scheme, " para ", Id);
@@ -43,7 +44,7 @@
        +tarea_incidencia_org(SchName, Id, Tipo, Detalles, Solicitante);
        .send(Recruiter, agree, incidencia_aceptada(Id));
        !intentar_comprometer_incidencia(SchName).
-
+//Hardcodeado para que acepte aunque no este unido a la organizacion. Sin uso actual
 +!kqml_received(Recruiter, request, resolver(Id, Tipo, Detalles, Solicitante), _MsgId)
     : puede_resolver(Tipo, Detalles)
     <- .print("[FIPA-Recruiting/Participant] Acepto resolver incidencia ", Id, " (", Tipo, ") solicitada por ", Solicitante, ".");

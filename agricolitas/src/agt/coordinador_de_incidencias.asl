@@ -154,25 +154,25 @@ filtrar_votantes([H|T], [H|R]) :-
 // FASE 1: Recepcion de solicitud PROXY (FIPA Recruiting)
 // ============================================================================
 
-@recibir_proxy_valido[atomic]
+@recibir_proxy_valido[atomic] //el atomic evita que lleguen dos PROXY al mismo tiempo y se creen dos esquemas para la misma incidencia, y que se solapen los candidatos de la lista de fallback
 +!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
-    : not incidencia(Id, _, _, _, _, _, _) & group(expl1, explotacion, GrId) & joined(o, OrgWId)
+    : not incidencia(Id, _, _, _, _, _, _) & group(expl1, explotacion, GrId) & joined(o, OrgWId) // para que no lleguen incidencias duplicadas -> si pasa se salta al plan @recibir_proxy_duplicado
     <- .print("PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
-       +incidencia(Id, Solicitante, Tipo, Detalles, buscando, ninguno, []);
+       +incidencia(Id, Solicitante, Tipo, Detalles, buscando, ninguno, []); //guardo la creencia de la incidencia; asin puedo manejar incidencias concurrentes sin mezclar candidatos de la lista de fallback
        .term2string(Detalles, DetallesStr);
-       reg::registrarIncidencia(Id, Solicitante, Tipo, DetallesStr);
+       reg::registrarIncidencia(Id, Solicitante, Tipo, DetallesStr); //lo registro en la GUI
        .send(Sender, agree, proxy_aceptado(Id));
        .term2string(Id, IdStr);
        .concat("sch_", IdStr, SchStr);
        .term2string(SchName, SchStr);
        +esquema_incidencia(Id, SchName);
        +incidencia_de_esquema(SchName, Id);
-       createScheme(SchName, gestion_incidencia, SchId)[wid(OrgWId)];
-       focus(SchId)[wid(OrgWId)];
+       createScheme(SchName, gestion_incidencia, SchId)[wid(OrgWId)]; //se crea el esquema dinamico definido en org.xml de gestion_incidencia, que tiene los roles de resolver y solicitante
+       focus(SchId)[wid(OrgWId)]; //como hay dos workspaces hay que indicar en cual se ejecuta el esquema dinamico o da error
        addScheme(SchName)[artifact_id(GrId)];
        .print("Esquema dinamico ", SchName, " creado para ", Id).
 
-@recibir_proxy_valido_sin_org[atomic]
+@recibir_proxy_valido_sin_org[atomic] //Para probar proxy que no esten unidos a la organización (agentes de prueba). Sin uso actual
 +!kqml_received(Sender, proxy, proxy(incidencia(Tipo), resolver(Id, Tipo, Detalles, Solicitante), _Condiciones), _MsgId)
     : not incidencia(Id, _, _, _, _, _, _)
     <- .print("PROXY recibido de ", Sender, " -> incidencia=", Id, ", tipo=", Tipo);
@@ -206,14 +206,14 @@ filtrar_votantes([H|T], [H|R]) :-
     <- .concat("incidencia(", Tipo, ")", Servicio);
        .df_search(Servicio, TodosCandidatos);
        .my_name(Yo);
-       ?filtrar_candidatos(TodosCandidatos, Solicitante, Yo, Candidatos);
+       ?filtrar_candidatos(TodosCandidatos, Solicitante, Yo, Candidatos); //Me excluyo a mi mismo y al solicitante de la lista de candidatos con la creencia filtrar_candidatos/4
        .print("Busqueda DF para '", Servicio, "' -> candidatos=", Candidatos);
        .term2string(Candidatos, CandStr);
        .concat("DF search '", Servicio, "' para [", Id, "] -> ", CandStr, Msg);
        reg::logEvento(Msg);
        !asignar_o_fallar(Id, Solicitante, Tipo, Detalles, Candidatos).
 
-// Sin agentes capaces -> failure-no-match
+// Sin agentes capaces -> failure-no-match. Se usa para la incidencia de radiacion
 @sin_candidatos[atomic]
 +!asignar_o_fallar(Id, Solicitante, Tipo, Detalles, [])
     <- .print("Sin candidatos capaces para ", Id, " (", Tipo, "). Enviando failure(no_match).");
