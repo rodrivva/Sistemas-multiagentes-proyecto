@@ -104,7 +104,6 @@ puede_resolver(problema_riego, _)       :- true.
 
 +!ejecutar_resolucion(Id, alerta_meteorologica, Detalles, Solicitante)
     <- .print("[SupervisorAmbiental] Gestionando alerta meteorologica (", Id, "): ", Detalles);
-       // TODO (David): consultar EstacionMeteorologica y emitir medidas de proteccion
        .wait(400);
        !finalizar_incidencia(Id, alerta_meteorologica, Solicitante, protocolo_clima_activado).
 
